@@ -9,7 +9,7 @@ from .enums import BoardStatus
 
 
 @dataclass
-class Board:
+class BoardDomain:
     id: UUID
     chat_id: UUID
     message_id: UUID

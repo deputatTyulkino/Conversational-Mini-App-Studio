@@ -8,7 +8,7 @@ from .enums import Origin, ReviewStatus
 
 
 @dataclass
-class Claim:
+class ClaimDomain:
     id: UUID
     board_id: UUID
     text: str

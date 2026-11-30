@@ -5,7 +5,7 @@ from .enums import SourceKind, SourceRole
 
 
 @dataclass
-class Source:
+class SourceDomain:
     id: UUID
     board_id: UUID
     role: SourceRole

@@ -8,7 +8,7 @@ from .enums import EvidenceRelation, Origin, ReviewStatus
 
 
 @dataclass
-class Evidence:
+class EvidenceDomain:
     id: UUID
     board_id: UUID
     claim_id: UUID

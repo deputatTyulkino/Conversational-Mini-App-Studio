@@ -1,13 +1,13 @@
 from collections.abc import Iterable
 
-from .claim import Claim
+from .claim import ClaimDomain
 from .enums import EvidenceRelation, ReviewStatus
-from .evidence import Evidence
+from .evidence import EvidenceDomain
 
 
 def find_unsupported_claims(
-    claims: Iterable[Claim], evidence_items: Iterable[Evidence]
-) -> list[Claim]:
+    claims: Iterable[ClaimDomain], evidence_items: Iterable[EvidenceDomain]
+) -> list[ClaimDomain]:
     supported = {
         item.claim_id
         for item in evidence_items

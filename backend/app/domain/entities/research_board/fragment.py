@@ -3,7 +3,7 @@ from uuid import UUID
 
 
 @dataclass
-class Fragment:
+class FragmentDomain:
     id: UUID
     source_id: UUID
     order: int

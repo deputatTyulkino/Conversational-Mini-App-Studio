@@ -20,7 +20,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 if TYPE_CHECKING:
     from app.infrastructure.db.models.research_board.claim import ResearchClaimORM
-    from app.infrastructure.db.models.research_board.event import ResearchBoardEventORM
     from app.infrastructure.db.models.research_board.evidence import ResearchEvidenceORM
     from app.infrastructure.db.models.research_board.source import ResearchSourceORM
 
@@ -84,13 +83,6 @@ class ResearchBoardORM(Base):
         passive_deletes=True,
         lazy="raise",
         order_by="ResearchEvidenceORM.created_at",
-    )
-    events: Mapped[list["ResearchBoardEventORM"]] = relationship(
-        back_populates="board",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-        lazy="raise",
-        order_by="ResearchBoardEventORM.revision",
     )
 
     __table_args__ = (

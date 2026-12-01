@@ -1,0 +1,2 @@
+class AppRunStateError(Exception):
+    pass

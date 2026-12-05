@@ -1,0 +1,51 @@
+﻿text,expected,raw,raw_score,aug,aug_score
+первый рейс до аэропорта в воскресенье во сколько,none,data_explorer,0.8883,data_explorer,0.9002
+с уралмаша в центр после полуночи ещё ходит что-нибудь?,none,project_planner,0.8404,none,0.9534
+где глянуть табло отправлений с вокзала,none,data_explorer,0.9329,none,0.8298
+успею на метро если приду в 00:15?,none,project_planner,0.6494,none,0.914
+ребят а 18 автобус сегодня по старому маршруту?,none,data_explorer,0.9981,data_explorer,0.9763
+узнай на какой платформе поезд до Перми,none,data_explorer,0.9724,none,0.9181
+до общаги от жд какой трамвай идёт,none,project_planner,0.9645,project_planner,0.5452
+электрички по выходным ходят реже?,none,data_explorer,0.9965,data_explorer,0.9382
+посмотри когда ближайший рейс в тюмень,none,data_explorer,0.9102,data_explorer,0.7946
+сколько щас стоит проезд по екарте,none,data_explorer,0.9976,data_explorer,0.6898
+а читальный зал в праздники открыт?,none,project_planner,0.8237,none,0.874
+найди статью где сравнивают цены билетов у студентов,none,none,0.8529,none,0.9628
+что значит валовая прибыль простыми словами,none,none,0.9969,none,0.9972
+помоги написать преподу что опоздаю на пару,none,none,0.9972,none,0.9978
+куда звонить если забыл рюкзак в автобусе,none,none,0.9791,none,0.9878
+поставь сбор у автобуса после выдачи бейджей,project_planner,project_planner,0.9937,project_planner,0.9959
+сдвинь поездку в архив на день и покажи что поедет следом,project_planner,project_planner,0.9981,project_planner,0.9973
+запланируй репетицию между сдачей текста и печатью,project_planner,project_planner,0.9978,project_planner,0.9978
+"нас в лабораторию пустят только в мае, когда теперь успеем с отчетом?",project_planner,project_planner,0.9978,project_planner,0.9967
+убери зависимость монтажа от покупки билетов,project_planner,project_planner,0.8057,project_planner,0.9708
+нам бы до среды закончить опрос и потом два дня на кодировку заложить,project_planner,project_planner,0.9983,project_planner,0.9983
+впиши созвон с куратором в план на завтра,project_planner,none,0.9451,none,0.5948
+если курьер опоздает с образцами что встанет из задач?,project_planner,project_planner,0.9949,project_planner,0.9475
+"вот список рейсов, на каком направлении больше всего отмен",data_explorer,data_explorer,0.998,data_explorer,0.9971
+я загрузила чеки за семестр. скок всего на проезд ушло,data_explorer,data_explorer,0.9951,data_explorer,0.517
+из этой эксельки нужны только продажи за март,data_explorer,data_explorer,0.9977,data_explorer,0.9839
+у нас там два магазина в файле какой больше наторговал,data_explorer,data_explorer,0.997,data_explorer,0.9198
+в присланной ведомости сколько человек с долгами?,data_explorer,data_explorer,0.9609,data_explorer,0.9933
+убери возвраты и скажи сколько денег осталось по январю,data_explorer,data_explorer,0.9982,data_explorer,0.9973
+по журналу электричек найди самый длинный интервал между рейсами,data_explorer,data_explorer,0.9983,data_explorer,0.9971
+"в файле отметки прихода и ухода, кто дольше всех сидел?",data_explorer,data_explorer,0.9977,data_explorer,0.9446
+стату по нашей кассе за прошлую неделю пж,data_explorer,data_explorer,0.9981,data_explorer,0.985
+по этим данным покажи как по дням менялись продажи кофе,data_explorer,data_explorer,0.9902,data_explorer,0.8641
+я написала что проезд подорожал вдвое. где у меня в материалах это видно?,research_board,research_board,0.9969,research_board,0.9983
+отцепи от второго вывода ссылку на приказ ректора,research_board,research_board,0.9959,research_board,0.9984
+в списке литературы есть что-то чем подтвердить цифру на первом слайде?,research_board,none,0.9825,none,0.9913
+автор реально говорит что первокурсники чаще опаздывают? сравни с моим тезисом,research_board,research_board,0.9439,research_board,0.996
+покажи цитату из беседы на которой у нас держится вывод про очередь,research_board,research_board,0.9976,research_board,0.9984
+"кажется я привязал не тот отчет к абзацу про бюджет, убери его",research_board,research_board,0.993,research_board,0.9984
+какие из наших выводов про ночной транспорт вообще без пруфов,research_board,research_board,0.9966,research_board,0.9984
+к этому утверждению добавь ссылку на протокол от мая,research_board,research_board,0.9976,research_board,0.9983
+куда уходит время на выездах? есть наши замеры и порядок работ,ask:data_explorer+project_planner,data_explorer,0.6458,data_explorer,0.5523
+по журналу загрузки и плану дежурств посмотри где у нас затык,ask:data_explorer+project_planner,data_explorer,0.6618,ask:data_explorer+project_planner,0.943
+не понимаю почему образцы неделями лежат: дело в очереди по журналу или в порядке этапов?,ask:data_explorer+project_planner,none,0.9949,none,0.9853
+"мы решили что пересадки стали короче. у нас замеры и отчёт перевозчика, есть этому подтверждение?",ask:data_explorer+research_board,research_board,0.8172,research_board,0.9723
+вот анкеты и выдержки из интервью. на чём держится вывод что вечерние пары удобнее?,ask:data_explorer+research_board,research_board,0.7192,research_board,0.9928
+как проверить нашу цифру про отказы: пересчитать журнал или посмотреть откуда взялась ссылка?,ask:data_explorer+research_board,none,0.9882,none,0.9928
+перед сдачей висит замечание про цену билетов. не пойму что осталось: задача не закрыта или сам вывод без источника?,ask:project_planner+research_board,research_board,0.6752,research_board,0.9535
+где мы по замечаниям к аргументации? есть задачи на правку и доска с доказательствами,ask:project_planner+research_board,ask:data_explorer+project_planner,0.7344,ask:project_planner+research_board,0.7246
+хочу понять готов ли раздел для защиты. остались пометки у цитат и незакрытые пункты в плане,ask:project_planner+research_board,ask:project_planner+research_board,0.5119,ask:project_planner+research_board,0.948

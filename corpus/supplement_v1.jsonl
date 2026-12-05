@@ -1,0 +1,52 @@
+{"scenario_id":"supp_v1_none_1","text":"а каток сегодня вообще открыт","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_2","text":"Где у нас в городе можно распечатать плакат вечером?","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_3","text":"подскажи цену проезда в метро щас","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_4","text":"кто знает до скольки принимают документы в деканате","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_5","text":"завтра на набережной ветер сильный будет?","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_6","text":"Можешь узнать, есть ещё билеты на ночной поезд?","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_7","text":"во сколько начнётся открытая лекция в политехе","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_8","text":"пж найди страницу записи в читальный зал","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_9","text":"а музей по понедельникам работает?","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_10","text":"Какая сейчас стипендия у первокурсников?","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_11","text":"курс евро на сегодня","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_12","text":"как от вокзала попасть в студгородок","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_13","text":"Подскажешь, где посмотреть, не отменили ли завтрашнюю пару?","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_14","text":"сколько сейчас стоит подписка на этот журнал","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_15","text":"мне бы телефон приёмной комиссии","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_16","text":"как записаться в архив первый раз","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_17","text":"Что значит «оборот» в отчёте магазина?","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_18","text":"почему иногда выручка есть а прибыли нет","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_19","text":"как оформить подпись к табличке по госту?","label":"none","pair":[]}
+{"scenario_id":"supp_v1_none_20","text":"надо попросить у старосты ведомость, помоги написать ей нормально","label":"none","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_1","text":"я закинула эксель с оплатами, сколько нам в итоге пришло за май?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_2","text":"видишь мой файл? хочу понять что чаще брали на ярмарке","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_3","text":"вот чеки за поездку. на еду сколько ушло?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_4","text":"кто из списка ещё не оплатил взнос","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_5","text":"В приложении журнал температур. Сколько ночей было ниже нуля?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_6","text":"табличку прикрепил, какие товары за неделю вообще никто не взял","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_7","text":"мы дважды записывали одних и тех же ребят. сколько разных людей в этом списке?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_8","text":"у меня тут продажи с двух точек, на какой лучше идут тетради?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_9","text":"посмотри пж ведомость, у скольких меньше 60 баллов","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_10","text":"вот наши смены за апрель. кто чаще всех выходил в выходные?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_11","text":"Можно из этих заказов отдельно посмотреть самовывоз?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_12","text":"сколько за доставку вышло если брать только оплаченные заказы","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_13","text":"по этому листу в какой день было больше всего возвратов?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_14","text":"Скинула ответы ребят. Какая часть вообще согласилась прийти?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_15","text":"а если убрать самый дорогой заказ, средний чек сильно упадет?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_16","text":"В файле поездки за месяц. Сколько раз мы платили за такси после десяти?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_17","text":"в какой аудитории чаще ломался проектор, вот журнал заявок","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_18","text":"мы замеряли очередь у столовой, когда там обычно поменьше народу?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_19","text":"из этой выгрузки можно узнать сколько продали до каникул и сколько после?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_data_explorer_20","text":"у меня список книжек с датами выдачи. какие дольше всего не возвращали?","label":"data_explorer","pair":[]}
+{"scenario_id":"supp_v1_project_planner_1","text":"мы ждем подпись до среды, что из остальных дел пока можно начать?","label":"project_planner","pair":[]}
+{"scenario_id":"supp_v1_project_planner_2","text":"выезд на базу теперь в четверг, передвинь инструктаж накануне","label":"project_planner","pair":[]}
+{"scenario_id":"supp_v1_project_planner_3","text":"не успеваю собрать макет к просмотру. что в плане за ним поедет?","label":"project_planner","pair":[]}
+{"scenario_id":"supp_v1_project_planner_4","text":"добавь ещё вечер на расшифровку перед тем как отдавать главу","label":"project_planner","pair":[]}
+{"scenario_id":"supp_v1_project_planner_5","text":"а если репетицию перенести, успеем потом поправить звук?","label":"project_planner","pair":[]}
+{"scenario_id":"supp_v1_project_planner_6","text":"поставь сдачу сметы после обсуждения с куратором","label":"project_planner","pair":[]}
+{"scenario_id":"supp_v1_research_board_1","text":"я тут написала что первокурсникам дороже ездить. откуда это в моих материалах?","label":"research_board","pair":[]}
+{"scenario_id":"supp_v1_research_board_2","text":"Мы в выводе ссылаемся на эту анкету, а там вообще спрашивали про доход?","label":"research_board","pair":[]}
+{"scenario_id":"supp_v1_research_board_3","text":"убери у этой фразы ссылку на старую версию отчёта","label":"research_board","pair":[]}
+{"scenario_id":"supp_v1_research_board_4","text":"вот мои выписки, какая из них про отказ от общежития?","label":"research_board","pair":[]}
+{"scenario_id":"supp_v1_research_board_5","text":"к этому выводу подцепи письмо от завлаба, он там объясняет причину","label":"research_board","pair":[]}
+{"scenario_id":"supp_v1_research_board_6","text":"у нас половина введения без ссылок кажется. где именно?","label":"research_board","pair":[]}

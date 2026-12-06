@@ -1,39 +1,52 @@
 import argparse
-import json
+import sys
 from pathlib import Path
 
-import torch
-from torch import nn
-from transformers import AutoModel, AutoTokenizer
+BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
-def main():
+def main() -> None:
+    if not __package__:
+        sys.path.insert(0, str(BACKEND_DIR))
+
+    from app.application.schemas.tool_router.tool_router_schema import RouteStatus
+    from app.application.services.tool_router.e5 import E5Scorer, build_e5_decision
+    from app.application.services.tool_router.tool_router_service import (
+        MANIFESTS_DIR,
+        load_app_versions,
+        rank,
+    )
+
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model-dir", type=Path,
-                        default=Path(__file__).resolve().parents[1] / "data/router/models/e5-aug-v1")
+    parser.add_argument(
+        "--model-dir",
+        type=Path,
+        default=BACKEND_DIR / "data/router/models/e5-aug-v1",
+    )
     folder = parser.parse_args().model_dir.resolve()
     print(f"Модель: {folder}", flush=True)
-    meta = json.loads((folder / "router.json").read_text(encoding="utf-8"))
-    tokenizer = AutoTokenizer.from_pretrained(folder / "encoder")
-    encoder = AutoModel.from_pretrained(folder / "encoder").eval()
-    head = nn.Linear(encoder.config.hidden_size, len(meta["actions"]))
-    head.load_state_dict(torch.load(folder / "head.pt", map_location="cpu", weights_only=True))
-    with torch.inference_mode():
-        while True:
-            try:
-                text = input("Запрос (Enter — выход): ").strip()
-            except EOFError:
-                break
-            if not text:
-                break
-            tokens = tokenizer(meta["prefix"] + text, return_tensors="pt",
-                               truncation=True, max_length=meta["max_length"])
-            vectors = encoder(**tokens).last_hidden_state
-            mask = tokens["attention_mask"].unsqueeze(-1)
-            pooled = (vectors * mask).sum(dim=1) / mask.sum(dim=1)
-            scores = head(pooled)[0].softmax(dim=0)
-            for rank, index in enumerate(scores.argsort(descending=True)[:3], start=1):
-                print(f"{rank}. {meta['actions'][index]}  {scores[index]:.1%}")
+    app_versions = load_app_versions(MANIFESTS_DIR)
+    scorer = E5Scorer(folder)
+    while True:
+        try:
+            text = input("Запрос (Enter — выход): ").strip()
+        except EOFError:
+            break
+        if not text:
+            break
+        scores = scorer(text)
+        for position, (action, score) in enumerate(rank(scores)[:3], start=1):
+            print(f"{position}. {action}  {score:.1%}")
+        decision = build_e5_decision(scores, app_versions)
+        if decision.status is RouteStatus.CONFIRMATION_REQUIRED:
+            print(f"Запросить подтверждение: открыть {decision.app_id}?")
+        elif decision.status is RouteStatus.MATCHED:
+            print(f"Открыть: {decision.app_id}")
+        elif decision.status is RouteStatus.AMBIGUOUS:
+            apps = ", ".join(candidate.app_id for candidate in decision.candidates)
+            print(f"Предложить выбор: {apps}")
+        else:
+            print("Остаться в чате")
 
 
 if __name__ == "__main__":

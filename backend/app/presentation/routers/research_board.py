@@ -8,6 +8,8 @@ from app.application.schemas.entities.research_board import (
     ResearchBoardRefRead,
     ResearchBoardRevisionRead,
     ResearchClaimCreatedRead,
+    ResearchEvidenceMutationRead,
+    ReviewRequest,
 )
 from app.application.schemas.entities.research_board_commands import (
     SubmitResearchBoardResultRequest,
@@ -18,6 +20,9 @@ from app.application.services.research_board.command.claims.create_claim import 
 )
 from app.application.services.research_board.command.claims.delete_claim import (
     DeleteClaim,
+)
+from app.application.services.research_board.command.evidence.review_evidence import (
+    ReviewEvidence,
 )
 from app.application.services.research_board.command.submit_research_board_res import (
     SubmitResearchBoardResult,
@@ -36,6 +41,9 @@ from app.infrastructure.dependencies.entities.research_board.claims.delete_claim
 )
 from app.infrastructure.dependencies.entities.research_board.command.submit_research_board import (
     get_submit_research_board,
+)
+from app.infrastructure.dependencies.entities.research_board.evidence.review_evidence import (
+    get_review_evidence,
 )
 from app.infrastructure.dependencies.entities.research_board.queries.get_ref_research_board import (
     get_ref_research_board_service,
@@ -136,4 +144,24 @@ async def delete_claim_endpoint(
     delete_claim: Annotated[DeleteClaim, Depends(get_delete_claim)],
 ):
     data = await delete_claim(chat_id, message_id, board_id, claim_id, claim_data)
+    return SuccessResponse(data=data)
+
+
+@router.patch(
+    "/evidence/{evidence_id}",
+    response_model=SuccessResponse[ResearchEvidenceMutationRead],
+    status_code=status.HTTP_201_CREATED,
+    tags=["research-board"],
+)
+async def review_evidence_endpoint(
+    chat_id: UUID,
+    message_id: UUID,
+    board_id: UUID,
+    evidence_id: UUID,
+    evidence_data: ReviewRequest,
+    review_evidence: Annotated[ReviewEvidence, Depends(get_review_evidence)],
+):
+    data = await review_evidence(
+        chat_id, message_id, board_id, evidence_id, evidence_data
+    )
     return SuccessResponse(data=data)

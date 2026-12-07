@@ -1,3 +1,4 @@
+from datetime import timedelta
 from uuid import UUID
 
 from app.application.schemas.entities.research_board import ResearchBoardSummaryRead
@@ -13,6 +14,7 @@ from app.application.services.research_board.research_board_result import (
     build_result_payload,
     build_result_text,
 )
+from app.domain.common import utcnow
 from app.domain.entities.audit import AuditAction, AuditDomain, AuditKind
 from app.domain.entities.common import APP_IDS
 from app.domain.entities.message import MessageDomain, MessageRole
@@ -21,6 +23,8 @@ from app.domain.exceptions.inspect import InspectNotFoundError
 from app.domain.exceptions.research_board import BoardNotFoundError, BoardNotReadyError
 from app.domain.interfaces.uow.uow_interface import IUnitOfWork
 from app.domain.logging.i_logger import ILogger
+
+RESULT_USER_MESSAGE_TEXT = "Вернуть в чат"
 
 
 class SubmitResearchBoardResult:
@@ -33,7 +37,6 @@ class SubmitResearchBoardResult:
         chat_id: UUID,
         message_id: UUID,
         board_id: UUID,
-        actor: str,
         data: SubmitResearchBoardResultRequest,
     ) -> SubmitResearchBoardResultResponse:
         async with self.uow as uow:
@@ -47,6 +50,7 @@ class SubmitResearchBoardResult:
             if inspect is None:
                 raise InspectNotFoundError(message_id=str(message_id))
             revision = await bump_board_revision(uow, board, data.expected_revision)
+            await uow.research_board.freeze_chat_boards(chat_id)
             snapshot = await uow.research_board.get_snapshot(board_id)
             if snapshot is None:
                 raise BoardNotFoundError(board_id)
@@ -54,17 +58,27 @@ class SubmitResearchBoardResult:
                 snapshot.sources, snapshot.claims, snapshot.evidence
             )
             payload = build_result_payload(snapshot, summary)
-            message = MessageDomain.create(
+            now = utcnow()
+            user_message = MessageDomain.create(
                 chat_id=chat_id,
                 role=MessageRole.USER,
+                content=RESULT_USER_MESSAGE_TEXT,
+                payload=None,
+            )
+            assistant_message = MessageDomain.create(
+                chat_id=chat_id,
+                role=MessageRole.ASSISTANT,
                 content=build_result_text(summary),
                 payload=payload.model_dump(mode="json"),
+                created_at=now + timedelta(milliseconds=1),
             )
-            await uow.message.add(message)
+            await uow.message.add(user_message)
+            await uow.message.add(assistant_message)
             await uow.chat.touch(chat_id)
             inspect.record_submission(
                 {
-                    "message_id": str(message.id),
+                    "user_message_id": str(user_message.id),
+                    "assistant_message_id": str(assistant_message.id),
                     "revision": revision,
                     "summary": summary.model_dump(mode="json"),
                 }
@@ -75,7 +89,7 @@ class SubmitResearchBoardResult:
                     app_id=APP_IDS.RESEARCH_BOARD,
                     kind=AuditKind.CREATE,
                     action=AuditAction.RESULT_SUBMITTED,
-                    actor=actor,
+                    actor="user",
                     requires_confirmation=False,
                     confirmed=False,
                     chat_id=chat_id,
@@ -83,7 +97,8 @@ class SubmitResearchBoardResult:
                     instance_id=board_id,
                     revision=revision,
                     details={
-                        "message_id": str(message.id),
+                        "user_message_id": str(user_message.id),
+                        "assistant_message_id": str(assistant_message.id),
                         "summary": summary.model_dump(mode="json"),
                     },
                 )
@@ -92,11 +107,15 @@ class SubmitResearchBoardResult:
         self.logger.info(
             "research_board.result_submitted",
             board_id=str(board_id),
-            message_id=str(message.id),
+            assistant_message_id=str(assistant_message.id),
             claims_total=summary.claims_total,
             unreviewed=summary.evidence_unreviewed,
             revision=revision,
         )
         return SubmitResearchBoardResultResponse.build(
-            data.client_message_id, message, snapshot
+            data.user_client_message_id,
+            data.assistant_client_message_id,
+            user_message,
+            assistant_message,
+            snapshot,
         )

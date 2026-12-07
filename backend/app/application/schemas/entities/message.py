@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Self
+from typing import Annotated, Any, Self
 from uuid import UUID
 
 from app.application.schemas.common import InputSchema, ReadSchema
@@ -14,6 +14,7 @@ from pydantic import (
     AwareDatetime,
     Field,
     StringConstraints,
+    TypeAdapter,
     field_validator,
     model_validator,
 )
@@ -26,6 +27,14 @@ MessageContent = Annotated[
 MessagePayload = Annotated[
     RoutePayload | ResearchBoardResultPayload, Field(discriminator="type")
 ]
+
+_message_payload_adapter: TypeAdapter[MessagePayload] = TypeAdapter(MessagePayload)
+
+
+def parse_message_payload(payload: dict[str, Any] | None) -> MessagePayload | None:
+    if payload is None:
+        return None
+    return _message_payload_adapter.validate_python(payload)
 
 
 MAX_ATTACHMENTS_PER_MESSAGE = 10
@@ -42,7 +51,7 @@ class MessageRead(ReadSchema):
 
 
 class AssistantMessageRead(MessageRead):
-    app_run_payload: InspectPayload | None
+    inspect_payload: InspectPayload | None
 
 
 class MessageBase(InputSchema):
@@ -77,7 +86,7 @@ class SendMessageResponse(ReadSchema):
         client_message_id: UUID | None,
         user_message: MessageDomain,
         assistant_message: MessageDomain,
-        app_run_payload: InspectPayload | None,
+        inspect_payload: InspectPayload | None,
     ) -> "SendMessageResponse":
         return cls(
             client_message_id=client_message_id,
@@ -88,7 +97,8 @@ class SendMessageResponse(ReadSchema):
                 role=assistant_message.role,
                 content=assistant_message.content,
                 created_at=assistant_message.created_at,
-                app_run_payload=app_run_payload,
+                inspect_payload=inspect_payload,
+                payload=parse_message_payload(None),
             ),
         )
 

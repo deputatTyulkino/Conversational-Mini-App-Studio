@@ -34,7 +34,7 @@ class ChatORM(Base):
         nullable=True,
     )
     title: Mapped[str] = mapped_column(
-        String(255), nullable=False, server_default=text(DEFAULT_CHAT_TITLE)
+        String(255), nullable=False, server_default=DEFAULT_CHAT_TITLE
     )
     is_pinned: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")

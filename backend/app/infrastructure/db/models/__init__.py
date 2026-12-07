@@ -18,7 +18,6 @@ __all__ = [
     "MessageORM",
     "ProjectORM",
     "ResearchBoardORM",
-    "ResearchBoardEventORM",
     "ResearchClaimORM",
     "ResearchEvidenceORM",
     "ResearchFragmentORM",

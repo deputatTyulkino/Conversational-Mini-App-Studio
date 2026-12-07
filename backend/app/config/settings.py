@@ -86,7 +86,7 @@ class Settings(BaseSettings):
     def _normalize_extensions(cls, v: list[str]) -> list[str]:
         return [ext.lower().lstrip(".") for ext in v]
 
-    @field_validator("storage_dir")
+    @field_validator("upload_root")
     @classmethod
     def _resolve_storage_dir(cls, v: Path) -> Path:
         return v if v.is_absolute() else (BASE_DIR / v).resolve()

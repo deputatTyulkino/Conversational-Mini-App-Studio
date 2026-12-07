@@ -1,3 +1,27 @@
+x-logging: &x-logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-prod-reds: &x-prod-redis
+  healthcheck:
+    test: ["CMD", "redis-cli", "ping"]
+    interval: 10s
+    timeout: 3s
+    start_period: 5s
+    retries: 5
+  deploy:
+    resources:
+      limits:
+        cpus: "0.5"
+        memory: 300M
+      reservations:
+        cpus: "0.1"
+        memory: 128M
+  <<: *x-logging
+
 services:
   db:
     image: postgres:16-alpine
@@ -10,6 +34,41 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+    <<: *x-logging
+
+
+  redis-broker:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: >
+      redis-server
+      --maxmemory 256mb
+      --maxmemory-policy noeviction
+      --appendonly yes
+      --appendfsync everysec
+    volumes:
+      - redis_broker_data:/data
+    <<: *x-prod-redis
+
+  redis-results:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: >
+      redis-server
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --save ""
+      --appendonly no
+    <<: *x-prod-redis
+
 
   migrate:
     build: ./backend
@@ -22,6 +81,12 @@ services:
       db:
         condition: service_healthy
     restart: "no"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    <<: *x-logging
 
   backend:
     build: ./backend
@@ -40,6 +105,49 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+      redis-broker:
+        condition: service_healthy
+      redis-results:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+    <<: *x-logging
+
+  taskiq-worker:
+    build: ./backend
+    image: mini-app-studio-backend
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      UPLOAD_ROOT: /app/uploads
+    command: ["taskiq", "worker", "app.infrastructure.taskiq.broker:broker", "--workers", "2"]
+    restart: unless-stopped
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      redis-broker:
+        condition: service_healthy
+      redis-results:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+    <<: *x-logging
 
   frontend:
     build:
@@ -54,6 +162,17 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+        reservations:
+          cpus: "0.1"
+          memory: 64M
+    <<: *x-logging
+
 volumes:
   pgdata:
   uploads:
+  redis_broker_data:

@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 from app.application.services.research_board.command.evidence_finder import (
     EvidenceFinder,
 )
+from app.domain.entities.analyse_dto import AnalysisConfig, AnalysisResult
 from app.domain.entities.research_board.claim import ClaimDomain
 from app.domain.entities.research_board.enums import Origin, SourceRole
 from app.domain.entities.research_board.evidence import EvidenceDomain
@@ -14,20 +15,6 @@ from app.domain.interfaces.claim_detector.claim_detector_dto import ClaimCandida
 from app.domain.interfaces.claim_detector.claim_detector_interface import IClaimDetector
 from app.domain.interfaces.uow.uow_interface import IUnitOfWork
 from app.domain.logging.i_logger import ILogger
-
-
-@dataclass(frozen=True)
-class AnalysisConfig:
-    retrieve_top_k: int = 20
-    fuse_top_k: int = 10
-    min_confidence: float = 0.7
-    max_new_claims: int = 200
-
-
-@dataclass(frozen=True)
-class AnalysisResult:
-    claims: int
-    evidence: int
 
 
 @dataclass(frozen=True)

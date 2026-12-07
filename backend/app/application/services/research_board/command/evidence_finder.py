@@ -1,9 +1,7 @@
 from collections.abc import Mapping, Sequence
 from uuid import UUID, uuid4
 
-from app.application.services.research_board.command.analyze_research_board import (
-    AnalysisConfig,
-)
+from app.domain.entities.analyse_dto import AnalysisConfig
 from app.domain.entities.research_board.claim import ClaimDomain
 from app.domain.entities.research_board.enums import Origin, ReviewStatus
 from app.domain.entities.research_board.evidence import EvidenceDomain

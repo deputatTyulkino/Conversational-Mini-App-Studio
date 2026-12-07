@@ -47,7 +47,7 @@ from app.presentation.api.schemas.responses import SuccessResponse
 from fastapi import APIRouter, Depends, status
 
 router = APIRouter(
-    prefix="/{chat_id}/messages/{message_id}/research-board/{board_id}",
+    prefix="/{message_id}/research-board/{board_id}",
 )
 
 

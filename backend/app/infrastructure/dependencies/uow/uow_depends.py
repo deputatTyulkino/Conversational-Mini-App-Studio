@@ -5,9 +5,16 @@ from app.domain.logging.i_logger import ILogger
 from app.infrastructure.logging.logger import get_logger
 from app.infrastructure.repositories.uow.uow import UnitOfWork
 from fastapi import Depends, Request
+from taskiq import TaskiqDepends
 
 
 def get_uow(
     request: Request, logger: Annotated[ILogger, Depends(get_logger)]
+) -> IUnitOfWork:
+    return UnitOfWork(request.app.state.session_factory, logger)
+
+
+def get_tasks_uow(
+    request: Request, logger: Annotated[ILogger, TaskiqDepends(get_logger)]
 ) -> IUnitOfWork:
     return UnitOfWork(request.app.state.session_factory, logger)

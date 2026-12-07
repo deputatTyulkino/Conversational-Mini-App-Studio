@@ -3,16 +3,15 @@ from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from app.application.schemas.common import ReadSchema
+from app.application.schemas.entities.base import AppId
 from app.domain.value_objects.file import StoredFile
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    StringConstraints,
     model_validator,
 )
 
-AppId = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{1,63}$")]
 Score = Annotated[float, Field(ge=0.0, le=1.0)]
 
 

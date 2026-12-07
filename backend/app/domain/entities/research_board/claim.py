@@ -1,10 +1,11 @@
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
 from app.domain.common import utcnow
 
-from .enums import Origin, ReviewStatus
+from .enums import Origin
 
 
 @dataclass
@@ -13,16 +14,34 @@ class ClaimDomain:
     board_id: UUID
     text: str
     origin: Origin
-    status: ReviewStatus
-    fragment_id: UUID | None = None
+    fragment_id: UUID
     start: int | None = None
     end: int | None = None
     confidence: float | None = None
     produced_by: str | None = None
     created_at: datetime = field(default_factory=utcnow)
 
-    def accept(self) -> None:
-        self.status = ReviewStatus.ACCEPTED
+    @classmethod
+    def create_manual(
+        cls,
+        board_id: UUID,
+        text: str,
+        fragment_id: UUID,
+        start: int | None = None,
+        end: int | None = None,
+    ) -> "ClaimDomain":
+        return cls(
+            id=uuid.uuid4(),
+            board_id=board_id,
+            text=text,
+            origin=Origin.MANUAL,
+            fragment_id=fragment_id,
+            start=start,
+            end=end,
+        )
 
-    def reject(self) -> None:
-        self.status = ReviewStatus.REJECTED
+    def edit_text(self, text: str) -> bool:
+        if text == self.text:
+            return False
+        self.text = text
+        return True

@@ -8,6 +8,7 @@ class FragmentDomain:
     source_id: UUID
     order: int
     paragraph_index: int
+    heading: str | None
     start: int
     end: int
     text: str

@@ -25,3 +25,6 @@ class IChatRepo(ABC):
 
     @abstractmethod
     async def list_pinned(self) -> list[ChatDomain]: ...
+
+    @abstractmethod
+    async def touch(self, chat_id: UUID) -> None: ...

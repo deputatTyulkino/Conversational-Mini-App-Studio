@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     database_pool_size: int = Field(default=10, ge=1)
     database_max_overflow: int = Field(default=10, ge=0)
 
+    redis_url: str = "redis://redis:6379/0"
+    taskiq_result_ttl_seconds: int = 3600
+    orphan_attachment_ttl_hours: int = 24
+
     session_secret_key: SecretStr
     auth_session_cookie_name: str = "studio_session"
     auth_session_ttl_seconds: int = Field(default=604_800, gt=0)  # 7 дней
@@ -57,7 +61,6 @@ class Settings(BaseSettings):
     ui_schema_max_nodes: int = Field(default=2000, ge=1)
     ui_schema_max_bytes: int = Field(default=524_288, ge=1)
 
-    storage_dir: Path = Path("./storage")
     upload_max_bytes: int = Field(default=10_485_760, ge=1)  # 10 MiB
     upload_allowed_extensions: list[str] = Field(
         default_factory=lambda: ["csv", "json"]

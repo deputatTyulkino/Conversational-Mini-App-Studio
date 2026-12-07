@@ -4,6 +4,7 @@ from app.application.services.tool_router.tool_router_service import build_tool_
 from app.config.logging import configure_logging
 from app.config.settings import get_settings
 from app.infrastructure.db.config import engine, session_factory
+from app.infrastructure.taskiq.broker import broker
 from app.presentation.api.error_handlers import register_error_handlers
 from app.presentation.api.schemas.responses import (
     ErrorResponse,
@@ -23,7 +24,11 @@ async def lifespan(app: FastAPI):
     app.state.tool_router = build_tool_router()
     setting = get_settings()
     configure_logging(setting)
+    if not broker.is_worker_process:
+        await broker.startup()
     yield
+    if not broker.is_worker_process:
+        await broker.shutdown()
     await engine.dispose()
 
 

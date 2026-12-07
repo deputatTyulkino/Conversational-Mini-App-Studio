@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from app.domain.entities.research_board.enums import Origin, ReviewStatus
+from app.domain.entities.research_board.enums import Origin
 from app.infrastructure.db.config import Base
 from sqlalchemy import (
     UUID,
@@ -34,22 +34,13 @@ class ResearchClaimORM(Base):
     board_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("research_boards.id", ondelete="CASCADE"), nullable=False
     )
-    fragment_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("research_fragments.id", ondelete="SET NULL"), nullable=True
+    fragment_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("research_fragments.id", ondelete="CASCADE"), nullable=False
     )
     text: Mapped[str] = mapped_column(Text, nullable=False)
     origin: Mapped[Origin] = mapped_column(
         Enum(
             Origin,
-            native_enum=False,
-            length=16,
-            values_callable=lambda e: [m.value for m in e],
-        ),
-        nullable=False,
-    )
-    status: Mapped[ReviewStatus] = mapped_column(
-        Enum(
-            ReviewStatus,
             native_enum=False,
             length=16,
             values_callable=lambda e: [m.value for m in e],
@@ -83,5 +74,5 @@ class ResearchClaimORM(Base):
             name="confidence_range",
         ),
         CheckConstraint("length(trim(text)) > 0", name="text_not_empty"),
-        Index("ix_research_claims_board_id_status", "board_id", "status"),
+        Index("ix_research_claims_board_id", "board_id"),
     )

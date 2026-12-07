@@ -44,7 +44,6 @@ class MessageDomain(AggregateRoot):
     @classmethod
     def create(
         cls,
-        *,
         chat_id: UUID,
         role: MessageRole,
         content: str,

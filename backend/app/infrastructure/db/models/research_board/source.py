@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 from app.domain.entities.research_board.enums import SourceKind, SourceRole
 from app.infrastructure.db.config import Base
+from app.infrastructure.storage.local_file_storage import MAX_ORIGINAL_NAME_LENGTH
 from sqlalchemy import (
     UUID,
     CheckConstraint,
@@ -33,6 +34,7 @@ class ResearchSourceORM(Base):
     attachment_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("attachments.id", ondelete="SET NULL"), nullable=True
     )
+    name: Mapped[str] = mapped_column(String(MAX_ORIGINAL_NAME_LENGTH), nullable=False)
     role: Mapped[SourceRole] = mapped_column(
         Enum(
             SourceRole,
@@ -51,7 +53,6 @@ class ResearchSourceORM(Base):
         ),
         nullable=False,
     )
-    name: Mapped[str] = mapped_column(String(255), nullable=False)
     url: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     board: Mapped["ResearchBoardORM"] = relationship(

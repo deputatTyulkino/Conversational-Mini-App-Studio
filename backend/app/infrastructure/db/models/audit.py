@@ -12,6 +12,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Index,
+    Integer,
     String,
     func,
     text,
@@ -26,16 +27,17 @@ class AuditORM(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    chat_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("chats.id", ondelete="SET NULL"), nullable=True
+    chat_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("chats.id", ondelete="CASCADE"), nullable=False
     )
     inspect_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("inspect.id", ondelete="SET NULL"), nullable=True
+        ForeignKey("inspects.id", ondelete="SET NULL"), nullable=True
     )
     app_id: Mapped[str] = mapped_column(String(64), nullable=False)
     instance_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True
     )
+    revision: Mapped[int | None] = mapped_column(Integer, nullable=True)
     kind: Mapped[AuditKind] = mapped_column(
         Enum(
             AuditKind,
@@ -47,7 +49,12 @@ class AuditORM(Base):
     )
     action: Mapped[str] = mapped_column(String(64), nullable=False)
     actor: Mapped[str] = mapped_column(String(64), nullable=False)
-    confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    requires_confirmation: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    confirmed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     details: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb")
     )
@@ -58,9 +65,13 @@ class AuditORM(Base):
 
     __table_args__ = (
         CheckConstraint("length(trim(action)) > 0", name="action_not_empty"),
-        Index("ix_audit_chat_id_created_at", "chat_id", text("created_at DESC")),
+        CheckConstraint(
+            "NOT confirmed OR requires_confirmation", name="confirmed_needs_gate"
+        ),
+        CheckConstraint("revision IS NULL OR revision >= 1", name="revision_positive"),
+        Index("ix_audit_log_chat_id_created_at", "chat_id", text("created_at DESC")),
         Index(
-            "ix_audit_instance_id_created_at",
+            "ix_audit_log_instance_id_created_at",
             "instance_id",
             text("created_at DESC"),
         ),

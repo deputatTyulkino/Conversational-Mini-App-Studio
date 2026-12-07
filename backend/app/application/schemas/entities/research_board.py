@@ -1,8 +1,13 @@
+from collections import Counter
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from app.application.schemas.common import InputSchema, PatchSchema, ReadSchema
+from app.domain.entities.common import APP_IDS
+from app.domain.entities.research_board.board import BoardSnapshot
+from app.domain.entities.research_board.claim import ClaimDomain
 from app.domain.entities.research_board.enums import (
     BoardStatus,
     EvidenceRelation,
@@ -11,10 +16,17 @@ from app.domain.entities.research_board.enums import (
     SourceKind,
     SourceRole,
 )
+from app.domain.entities.research_board.evidence import EvidenceDomain
+from app.domain.entities.research_board.fragment import FragmentDomain
+from app.domain.entities.research_board.services import (
+    ClaimVerdict,
+    claim_verdicts,
+    find_unsupported_claims,
+)
+from app.domain.entities.research_board.source import SourceDomain
 from pydantic import Field, StringConstraints, model_validator
 
-RESEARCH_BOARD_APP_ID: Literal["research_board"] = "research_board"
-MAX_RESEARCH_SOURCES = 5
+MAX_RESEARCH_SOURCES = 10
 MAX_CLAIM_TEXT_LENGTH = 2000
 
 ClaimText = Annotated[
@@ -47,7 +59,7 @@ class ResearchBoardRunParams(InputSchema):
 
 
 class ResearchBoardMetaRead(ReadSchema):
-    app_id: Literal["research_board"] = RESEARCH_BOARD_APP_ID
+    app_id: APP_IDS = APP_IDS.RESEARCH_BOARD
     board_id: UUID
     chat_id: UUID
     message_id: UUID
@@ -60,11 +72,41 @@ class ResearchBoardMetaRead(ReadSchema):
 
 class ResearchBoardSummaryRead(ReadSchema):
     sources_total: int = Field(ge=0)
-    claims_proposed: int = Field(ge=0)
-    claims_accepted: int = Field(ge=0)
+    claims_total: int = Field(ge=0)
+    claims_supported: int = Field(ge=0)
+    claims_contradicted: int = Field(ge=0)
+    claims_mixed: int = Field(ge=0)
+    claims_unsupported: int = Field(ge=0)
     evidence_supports: int = Field(ge=0)
     evidence_contradicts: int = Field(ge=0)
-    unsupported_claims: int = Field(ge=0)
+    evidence_unreviewed: int = Field(ge=0)
+
+    @classmethod
+    def build(
+        cls,
+        sources: Sequence[SourceDomain],
+        claims: Sequence[ClaimDomain],
+        evidence: Sequence[EvidenceDomain],
+    ) -> Self:
+        counts = Counter(claim_verdicts(claims, evidence).values())
+        accepted = [e for e in evidence if e.status is ReviewStatus.ACCEPTED]
+        return cls(
+            sources_total=len(sources),
+            claims_total=len(claims),
+            claims_supported=counts[ClaimVerdict.SUPPORTED],
+            claims_contradicted=counts[ClaimVerdict.CONTRADICTED],
+            claims_mixed=counts[ClaimVerdict.MIXED],
+            claims_unsupported=counts[ClaimVerdict.UNSUPPORTED],
+            evidence_supports=sum(
+                1 for e in accepted if e.relation is EvidenceRelation.SUPPORTS
+            ),
+            evidence_contradicts=sum(
+                1 for e in accepted if e.relation is EvidenceRelation.CONTRADICTS
+            ),
+            evidence_unreviewed=sum(
+                1 for e in evidence if e.status is ReviewStatus.PROPOSED
+            ),
+        )
 
 
 class ResearchSourceRead(ReadSchema):
@@ -122,9 +164,30 @@ class ResearchBoardRead(ReadSchema):
     claims: list[ResearchClaimRead] = Field(default_factory=list)
     evidence: list[ResearchEvidenceRead] = Field(default_factory=list)
 
+    @classmethod
+    def build(cls, snapshot: BoardSnapshot) -> Self:
+        unsupported_claims = find_unsupported_claims(snapshot.claims, snapshot.evidence)
+        return cls(
+            meta=ResearchBoardMetaRead.model_validate(snapshot.board),
+            summary=ResearchBoardSummaryRead.build(
+                snapshot.sources,
+                snapshot.claims,
+                snapshot.evidence,
+            ),
+            unsupported_claim_ids=[c.id for c in unsupported_claims],
+            sources=[ResearchSourceRead.model_validate(s) for s in snapshot.sources],
+            fragments=[
+                ResearchFragmentRead.model_validate(f) for f in snapshot.fragments
+            ],
+            claims=[ResearchClaimRead.model_validate(c) for c in snapshot.claims],
+            evidence=[
+                ResearchEvidenceRead.model_validate(e) for e in snapshot.evidence
+            ],
+        )
+
 
 class ResearchBoardRefRead(ReadSchema):
-    app_id: Literal["research_board"] = RESEARCH_BOARD_APP_ID
+    app_id: APP_IDS = APP_IDS.RESEARCH_BOARD
     board_id: UUID
     revision: int = Field(ge=1)
     status: BoardStatus
@@ -138,7 +201,7 @@ class BoardCommand(InputSchema):
 
 class AddClaimRequest(BoardCommand):
     text: ClaimText
-    fragment_id: UUID | None = None
+    fragment_id: UUID
     start: int | None = Field(default=None, ge=0)
     end: int | None = Field(default=None, ge=1)
 
@@ -166,6 +229,10 @@ class UpdateClaimRequest(PatchSchema, BoardCommand):
         return self
 
 
+class DeleteClaimCommand(BoardCommand):
+    confirmed: bool = False
+
+
 class LinkEvidenceRequest(BoardCommand):
     claim_id: UUID
     fragment_id: UUID
@@ -185,7 +252,41 @@ class ResearchClaimMutationRead(ReadSchema):
     revision: int = Field(ge=1)
     claim: ResearchClaimRead
 
+    @classmethod
+    def build(cls, revision: int, claim: ClaimDomain) -> "ResearchClaimMutationRead":
+        return cls(revision=revision, claim=ResearchClaimRead.model_validate(claim))
+
+
+class ResearchClaimCreatedRead(ReadSchema):
+    revision: int = Field(ge=1)
+    claim: ResearchClaimRead
+    evidence: list[ResearchEvidenceRead] = Field(default_factory=list)
+    fragments: list[ResearchFragmentRead] = Field(default_factory=list)
+
+    @classmethod
+    def build(
+        cls,
+        revision: int,
+        claim: ClaimDomain,
+        evidence: Sequence[EvidenceDomain],
+        fragments: Sequence[FragmentDomain],
+    ) -> "ResearchClaimCreatedRead":
+        return cls(
+            revision=revision,
+            claim=ResearchClaimRead.model_validate(claim),
+            evidence=[ResearchEvidenceRead.model_validate(item) for item in evidence],
+            fragments=[ResearchFragmentRead.model_validate(item) for item in fragments],
+        )
+
 
 class ResearchEvidenceMutationRead(ReadSchema):
     revision: int = Field(ge=1)
     evidence: ResearchEvidenceRead
+
+    @classmethod
+    def build(
+        cls, revision: int, evidence: EvidenceDomain
+    ) -> "ResearchEvidenceMutationRead":
+        return cls(
+            revision=revision, evidence=ResearchEvidenceRead.model_validate(evidence)
+        )

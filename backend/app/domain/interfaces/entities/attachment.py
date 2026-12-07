@@ -13,6 +13,9 @@ class IAttachmentRepo(ABC):
     async def get(self, attachment_id: UUID) -> AttachmentDomain | None: ...
 
     @abstractmethod
+    async def get_many(self, attachment_ids: list[UUID]) -> list[AttachmentDomain]: ...
+
+    @abstractmethod
     async def attach_to_message(
         self, chat_id: UUID, message_id: UUID, attachment_ids: Sequence[UUID]
     ) -> list[AttachmentDomain]: ...

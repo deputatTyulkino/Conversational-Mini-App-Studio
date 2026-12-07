@@ -14,13 +14,4 @@ router = APIRouter(prefix="/research-board/{board_id}", tags=["research-board"])
 # @router.delete('/claims/{claim_id}')
 
 
-# @router.post('/links')
-
-
-# @router.patch('/links/{link_id}')
-
-
-# @router.delete('/links/{link_id}')
-
-
 # @router.post('/analysis')

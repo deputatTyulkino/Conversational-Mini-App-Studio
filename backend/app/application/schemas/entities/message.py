@@ -4,6 +4,10 @@ from uuid import UUID
 
 from app.application.schemas.common import InputSchema, ReadSchema
 from app.application.schemas.entities.attachment import AttachmentRead
+from app.application.schemas.entities.inspect import InspectPayload
+from app.application.schemas.entities.research_board_payloads import (
+    ResearchBoardResultPayload,
+)
 from app.application.schemas.tool_router.tool_router_schema import RoutePayload
 from app.domain.entities.message import MessageDomain, MessageRole
 from pydantic import (
@@ -19,6 +23,11 @@ MessageContent = Annotated[
     StringConstraints(strip_whitespace=True, min_length=1, max_length=4000),
 ]
 
+MessagePayload = Annotated[
+    RoutePayload | ResearchBoardResultPayload, Field(discriminator="type")
+]
+
+
 MAX_ATTACHMENTS_PER_MESSAGE = 10
 
 
@@ -27,9 +36,13 @@ class MessageRead(ReadSchema):
     chat_id: UUID
     role: MessageRole
     content: str
-    payload: RoutePayload | None = None
+    payload: MessagePayload | None = None
     created_at: AwareDatetime
     attachments: list[AttachmentRead] = Field(default_factory=list)
+
+
+class AssistantMessageRead(MessageRead):
+    app_run_payload: InspectPayload | None
 
 
 class MessageBase(InputSchema):
@@ -56,7 +69,7 @@ class MessageUpdate(MessageBase): ...
 class SendMessageResponse(ReadSchema):
     client_message_id: UUID | None = None
     user_message: MessageRead
-    assistant_message: MessageRead
+    assistant_message: AssistantMessageRead
 
     @classmethod
     def build(
@@ -64,11 +77,19 @@ class SendMessageResponse(ReadSchema):
         client_message_id: UUID | None,
         user_message: MessageDomain,
         assistant_message: MessageDomain,
+        app_run_payload: InspectPayload | None,
     ) -> "SendMessageResponse":
         return cls(
             client_message_id=client_message_id,
             user_message=MessageRead.model_validate(user_message),
-            assistant_message=MessageRead.model_validate(assistant_message),
+            assistant_message=AssistantMessageRead(
+                id=assistant_message.id,
+                chat_id=assistant_message.chat_id,
+                role=assistant_message.role,
+                content=assistant_message.content,
+                created_at=assistant_message.created_at,
+                app_run_payload=app_run_payload,
+            ),
         )
 
 

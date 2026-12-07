@@ -4,7 +4,7 @@ from app.domain.entities.chat import ChatDomain
 from app.domain.interfaces.entities.chat import IChatRepo
 from app.domain.logging.i_logger import ILogger
 from app.infrastructure.db.models.chats import ChatORM
-from sqlalchemy import delete, exists, select, update
+from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -96,3 +96,9 @@ class ChatRepo(IChatRepo):
         chats = (await self.session.scalars(query)).all()
         self.logger.debug("chat_repo.list_pinned", count=len(chats))
         return [self._to_domain_model(chat) for chat in chats]
+
+    async def touch(self, chat_id: UUID) -> None:
+        await self.session.execute(
+            update(ChatORM).where(ChatORM.id == chat_id).values(updated_at=func.now())
+        )
+        self.logger.debug(f"Чат помечен как обновлённый: chat_id={chat_id}")

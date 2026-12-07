@@ -30,6 +30,7 @@ class ResearchFragmentORM(Base):
     )
     order: Mapped[int] = mapped_column("order_index", Integer, nullable=False)
     paragraph_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    heading: Mapped[str | None] = mapped_column(String, nullable=True)
     start: Mapped[int] = mapped_column("start_offset", Integer, nullable=False)
     end: Mapped[int] = mapped_column("end_offset", Integer, nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)

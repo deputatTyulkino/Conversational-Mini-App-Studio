@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from app.domain.entities.inspect import RouteMethod, RunStatus
+from app.domain.entities.inspect import InspectStatus, RouteMethod
 from app.infrastructure.db.config import Base
 from sqlalchemy import (
     UUID,
@@ -22,7 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 
 class InspectORM(Base):
-    __tablename__ = "inspect"
+    __tablename__ = "inspects"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -37,9 +37,9 @@ class InspectORM(Base):
     instance_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True
     )
-    status: Mapped[RunStatus] = mapped_column(
+    status: Mapped[InspectStatus] = mapped_column(
         Enum(
-            RunStatus,
+            InspectStatus,
             native_enum=False,
             length=16,
             values_callable=lambda e: [m.value for m in e],
@@ -87,9 +87,9 @@ class InspectORM(Base):
             "(app_id IS NULL) = (status = 'no_match')",
             name="no_match_without_app",
         ),
-        Index("ix_inspect_chat_id_created_at", "chat_id", text("created_at DESC")),
+        Index("ix_inspects_chat_id_created_at", "chat_id", text("created_at DESC")),
         Index(
-            "ix_inspect_instance_id",
+            "ix_inspects_instance_id",
             "instance_id",
             postgresql_where=text("instance_id IS NOT NULL"),
         ),

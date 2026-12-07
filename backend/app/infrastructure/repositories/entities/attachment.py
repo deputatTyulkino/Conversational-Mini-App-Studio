@@ -130,3 +130,10 @@ class AttachmentRepo(IAttachmentRepo):
         if attachment is None:
             return None
         return self._to_domain_model(attachment)
+
+    async def get_many(self, attachment_ids: list[UUID]) -> list[AttachmentDomain]:
+        query = select(AttachmentORM).filter(AttachmentORM.id.in_(attachment_ids))
+        attachments = (await self.session.scalars(query)).all()
+        if not attachments:
+            return []
+        return [self._to_domain_model(at) for at in attachments]

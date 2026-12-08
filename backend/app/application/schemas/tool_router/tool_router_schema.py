@@ -31,6 +31,7 @@ class RouterInput(BaseModel):
 
 class RouteStatus(StrEnum):
     MATCHED = "matched"
+    CONFIRMATION_REQUIRED = "confirmation_required"
     AMBIGUOUS = "ambiguous"
     NONE = "none"
 
@@ -58,18 +59,27 @@ class RouteDecision(ReadSchema):
 
     @model_validator(mode="after")
     def _check_consistency(self) -> Self:
-        if self.status is RouteStatus.MATCHED:
+        if self.status in (RouteStatus.MATCHED, RouteStatus.CONFIRMATION_REQUIRED):
             if self.app_id is None or self.manifest_version is None:
-                raise ValueError("Для matched нужны app_id и manifest_version")
+                raise ValueError(f"Для {self.status} нужны app_id и manifest_version")
             if self.fallback_reason is not None:
-                raise ValueError("Для matched fallback_reason должен быть пустым")
+                raise ValueError(
+                    f"Для {self.status} fallback_reason должен быть пустым"
+                )
         else:
             if self.app_id is not None or self.manifest_version is not None:
                 raise ValueError(
-                    "app_id и manifest_version задаются только для matched"
+                    "app_id и manifest_version задаются только для matched "
+                    "и confirmation_required"
                 )
-            if self.params:
-                raise ValueError("params задаются только для matched")
+        if self.status is not RouteStatus.MATCHED and self.params:
+            raise ValueError("params задаются только для matched")
+        if self.status is RouteStatus.CONFIRMATION_REQUIRED and (
+            len(self.candidates) != 1 or self.candidates[0].app_id != self.app_id
+        ):
+            raise ValueError(
+                "Для confirmation_required нужен ровно один кандидат с тем же app_id"
+            )
         if self.status is RouteStatus.NONE and self.fallback_reason is None:
             raise ValueError("Для none нужен fallback_reason")
         if self.status is RouteStatus.AMBIGUOUS and len(self.candidates) < 2:

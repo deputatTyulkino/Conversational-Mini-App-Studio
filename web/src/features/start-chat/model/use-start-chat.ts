@@ -4,6 +4,7 @@ import { attachmentApi, type Attachment } from "../../../entities/attachment";
 import { chatApi, chatKeys } from "../../../entities/chat";
 import { applyExchangeToCache, messageApi } from "../../../entities/message";
 import { projectKeys } from "../../../entities/project";
+import { openBoardFromMessage } from "../../open-research-board";
 import { makeChatTitle } from "../lib/make-chat-title";
 import {
   useStartChatActions,
@@ -50,6 +51,7 @@ export function useStartChat(projectId: string | null) {
     },
     onSuccess: ({ chatId, result }, variables) => {
       applyExchangeToCache(queryClient, chatId, result);
+      openBoardFromMessage(queryClient, result.assistant_message);
       void invalidateLists();
       if (draft?.clientMessageId === variables.clientMessageId) clear();
     },

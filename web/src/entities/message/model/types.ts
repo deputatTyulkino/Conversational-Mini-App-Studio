@@ -26,6 +26,14 @@ export type MessagePayload = {
   decision: RouteDecision;
 };
 
+export type InspectPayload = {
+  type: "inspect";
+  inspect_id: string;
+  app_id: string;
+  manifest_version: string;
+  instance_id: string;
+};
+
 export type Message = {
   id: string;
   chat_id: string;
@@ -35,6 +43,7 @@ export type Message = {
   created_at: string;
   attachments: Attachment[];
   client_state?: ClientMessageState;
+  inspect_payload?: InspectPayload | null;
 };
 
 export type MessagesCursor = {

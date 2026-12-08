@@ -13,6 +13,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "../../shared/ui";
+import { ResearchBoardPanel } from "../../widgets/research-board-panel/ui/research-board-panel";
+import { ResearchBoardView } from "../../widgets/research-board-view/ui/research-board-view";
 import { Sidebar } from "../../widgets/sidebar";
 
 export function ShellLayout() {
@@ -53,6 +55,9 @@ export function ShellLayout() {
       <ProjectDialogsHost />
       <ChatDialogsHost />
       <DownloadAttachmentDialog />
+      <ResearchBoardPanel
+        renderBoard={(ref) => <ResearchBoardView boardRef={ref} />}
+      />
     </div>
   );
 }

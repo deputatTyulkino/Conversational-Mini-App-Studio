@@ -7,6 +7,7 @@ import {
   patchMessageInCache,
   restoreMessagesCache,
 } from "../../../entities/message";
+import { openBoardFromMessage } from "../../open-research-board";
 
 type EditVariables = {
   messageId: string;
@@ -37,6 +38,7 @@ export function useEditMessage(chatId: string) {
     },
     onSuccess: (result) => {
       applyExchangeToCache(queryClient, chatId, result);
+      openBoardFromMessage(queryClient, result.assistant_message);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: listKey }),
   });

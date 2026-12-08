@@ -7,6 +7,7 @@ import {
   useOutboxActions,
   useOutboxChat,
 } from "../../../entities/message";
+import { openBoardFromMessage } from "../../open-research-board";
 
 type SendPayload = {
   content: string;
@@ -43,6 +44,7 @@ export function useSendMessage(chatId: string) {
     },
     onSuccess: (result, { clientMessageId }) => {
       applyExchangeToCache(queryClient, chatId, result);
+      openBoardFromMessage(queryClient, result.assistant_message);
       remove(chatId, clientMessageId);
       void queryClient.invalidateQueries({ queryKey: chatKeys.all });
     },

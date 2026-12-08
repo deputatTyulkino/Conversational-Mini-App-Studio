@@ -4,9 +4,14 @@ import {
   TypingIndicator,
   useMessages,
 } from "../../../entities/message";
+import {
+  isResearchBoardRoute,
+  ResearchBoardMessageCard,
+} from "../../../entities/research-board";
 import { chatScope } from "../../../features/attach-files";
 import { MessageAttachments } from "../../../features/download-attachment";
 import { useEditMessage } from "../../../features/edit-message";
+import { useOpenedBoardStore } from "../../../features/open-research-board";
 import {
   MessageComposer,
   useSendMessage,
@@ -37,7 +42,7 @@ export function ChatThread({ chatId }: ChatThreadProps) {
     reset: resetEdit,
     isPending: editing,
   } = useEditMessage(chatId);
-
+  const openBoard = useOpenedBoardStore((state) => state.open);
   const scrollRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const anchor = useRef<{ height: number; top: number } | null>(null);
@@ -146,6 +151,11 @@ export function ChatThread({ chatId }: ChatThreadProps) {
                   className="w-80 max-w-full"
                 />
               )}
+              renderExtras={(item) =>
+                isResearchBoardRoute(item.payload) ? (
+                  <ResearchBoardMessageCard message={item} onOpen={openBoard} />
+                ) : null
+              }
             />
           ))}
           {busy && <TypingIndicator />}

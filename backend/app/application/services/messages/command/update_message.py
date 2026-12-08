@@ -93,7 +93,7 @@ class UpdateMessageService(BaseMessageService):
                 app_id=str(decision.app_id) if decision.app_id is not None else None,
                 route_confidence=decision.confidence,
             )
-            app_run_payload = None
+            inspect_payload = None
             if (
                 decision.status == "matched"
                 and decision.manifest_version is not None
@@ -108,7 +108,7 @@ class UpdateMessageService(BaseMessageService):
                         errors=exc.errors,
                     )
                 else:
-                    app_run_payload = InspectPayload(
+                    inspect_payload = InspectPayload(
                         inspect_id=inspect_id,
                         instance_id=instance_id,
                         app_id=decision.app_id,
@@ -125,11 +125,11 @@ class UpdateMessageService(BaseMessageService):
             removed=len(removed_paths),
             route_status=decision.status.value,
         )
-        if app_run_payload is not None:
+        if inspect_payload is not None:
             await self.app_launcher.start(launch_context)
         return SendMessageResponse.build(
             client_message_id=None,
             user_message=message,
             assistant_message=assistant_message,
-            app_run_payload=app_run_payload,
+            inspect_payload=inspect_payload,
         )

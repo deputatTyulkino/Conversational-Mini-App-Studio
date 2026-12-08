@@ -3,7 +3,7 @@ from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from app.application.schemas.common import ReadSchema
-from app.application.schemas.entities.base import AppId
+from app.domain.entities.common import APP_IDS
 from app.domain.value_objects.file import StoredFile
 from pydantic import (
     BaseModel,
@@ -41,14 +41,14 @@ class RouteFallbackReason(StrEnum):
 
 
 class RouteCandidate(ReadSchema):
-    app_id: AppId
+    app_id: APP_IDS
     score: Score
     reasons: list[str] = Field(default_factory=list)
 
 
 class RouteDecision(ReadSchema):
     status: RouteStatus
-    app_id: AppId | None = None
+    app_id: APP_IDS | None = None
     manifest_version: str | None = None
     confidence: Score
     margin: Score = 0.0

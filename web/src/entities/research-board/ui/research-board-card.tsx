@@ -41,7 +41,7 @@ export function ResearchBoardCard({
       role="group"
       aria-labelledby={titleId}
       aria-busy={busy}
-      className="w-full max-w-sm gap-3 py-4"
+      className="relative w-full max-w-sm gap-3 py-4"
     >
       <CardContent className="grid gap-3 px-4">
         <p role="status" className="sr-only">

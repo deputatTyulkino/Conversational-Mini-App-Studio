@@ -10,6 +10,7 @@ from app.domain.entities.research_board.source import SourceDomain
 from app.domain.exceptions.analysis import InvalidAppParamsError
 from app.domain.interfaces.app_launcher.app_launcher_dto import LaunchContext
 from app.domain.interfaces.uow.uow_interface import IUnitOfWork
+from app.domain.logging.i_logger import ILogger
 
 
 class RunResearchBoard:
@@ -19,8 +20,9 @@ class RunResearchBoard:
     кода: сам не коммитит и не открывает контекст UoW
     """
 
-    def __init__(self, uow: IUnitOfWork):
+    def __init__(self, uow: IUnitOfWork, logger: ILogger):
         self.uow = uow
+        self.logger = logger
 
     async def __call__(self, ctx: LaunchContext) -> None:
         attachments = {
@@ -102,14 +104,13 @@ class RunResearchBoard:
             )
         return errors
 
-    @staticmethod
     def _start_inspect(
-        ctx: LaunchContext, errors: list[dict[str, Any]]
+        self, ctx: LaunchContext, errors: list[dict[str, Any]]
     ) -> InspectDomain:
         inspect = InspectDomain.start_process(
             id=ctx.inspect_id,
             chat_id=ctx.chat_id,
-            message_id=ctx.user_message_id,
+            message_id=ctx.assistant_message_id,
             status=InspectStatus.STARTED,
             route_method=ctx.route_method,
             route_confidence=ctx.route_confidence,
@@ -123,4 +124,7 @@ class RunResearchBoard:
             "reference_attachment_ids": [str(i) for i in ctx.attachment_ids[1:]],
         }
         inspect.record_validation(errors)
+        self.logger.info(
+            f"Create inspect for message: chat_id={ctx.chat_id}, message_id={ctx.assistant_message_id}, status={inspect.status.value}, app_id={ctx.app_id}, instance_id={ctx.instance_id}"
+        )
         return inspect

@@ -99,12 +99,10 @@ class CreateMessageService(BaseMessageService):
                     )
                 await uow.commit()
         self.logger.info(
-            "message.created",
-            chat_id=str(chat_id),
-            message_id=str(message.id),
-            attachments=len(attached),
-            route_status=decision.status.value,
-            route_app_id=decision.app_id,
+            f"Create user message: chat_id={chat_id}, message_id={message.id}, attachments={attached}, route_status={decision.status.value}, route_app_id={decision.app_id}",
+        )
+        self.logger.info(
+            f"Create assistant message: chat_id={chat_id}, message_id={assistant_message.id}, inspect_id={inspect_payload.inspect_id if inspect_payload is not None else None}, app_id={decision.app_id}, instance_id={inspect_payload.instance_id if inspect_payload is not None else None}",
         )
         if inspect_payload is not None:
             await self.app_launcher.start(launch_context)

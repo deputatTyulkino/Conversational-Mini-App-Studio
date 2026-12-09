@@ -57,7 +57,7 @@ export function ResearchBoardView({ boardRef }: { boardRef: BoardRef }) {
   ).length;
 
   const requestDelete = (claim: Claim) => {
-    setDialogOpen(true);
+    setDialogOpen(false);
     setClaimToDelete(claim);
   };
 

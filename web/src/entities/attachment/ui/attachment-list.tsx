@@ -1,10 +1,8 @@
-import { Download } from "lucide-react";
 import { cn } from "../../../shared/lib";
 import { formatFileSize } from "../lib/format-file-size";
 import { normalizeExtension } from "../lib/get-file-kind";
 import type { Attachment } from "../model/types";
 import { AttachmentCard } from "./attachment-card";
-
 type AttachmentListProps = {
   attachments: Attachment[];
   onSelect: (attachment: Attachment) => void;
@@ -38,12 +36,6 @@ export function AttachmentList({
               ]
                 .filter(Boolean)
                 .join(" · ")}
-              actions={
-                <Download
-                  aria-hidden
-                  className="mr-2 size-4 text-muted-foreground"
-                />
-              }
             />
           </button>
         </li>

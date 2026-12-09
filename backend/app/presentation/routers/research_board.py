@@ -150,7 +150,7 @@ async def delete_claim_endpoint(
 @router.patch(
     "/evidence/{evidence_id}",
     response_model=SuccessResponse[ResearchEvidenceMutationRead],
-    status_code=status.HTTP_201_CREATED,
+    status_code=status.HTTP_200_OK,
     tags=["research-board"],
 )
 async def review_evidence_endpoint(

@@ -12,16 +12,14 @@ import type {
 } from "../model/types";
 
 const boardUrl = (ref: BoardRef) =>
-  `/chats/${ref.chatId}/messages/${ref.messageId}/research-boards/${ref.boardId}`;
+  `/chats/${ref.chatId}/messages/${ref.messageId}/research-board/${ref.boardId}`;
 
 export const researchBoardApi = {
   getBoard: (ref: BoardRef) =>
     api.get<ApiResponse<BoardRead>>(boardUrl(ref)).then(unwrap),
 
   getSummary: (ref: BoardRef) =>
-    api
-      .get<ApiResponse<BoardSummaryRead>>(`${boardUrl(ref)}/summary`)
-      .then(unwrap),
+    api.get<ApiResponse<BoardSummaryRead>>(`${boardUrl(ref)}/ref`).then(unwrap),
 
   deleteClaim: (
     ref: BoardRef,
@@ -66,6 +64,6 @@ export const researchBoardApi = {
 
   submitResult: (ref: BoardRef, body: SubmitResultBody) =>
     api
-      .post<ApiResponse<SubmitResultResponse>>(`${boardUrl(ref)}/submit`, body)
+      .post<ApiResponse<SubmitResultResponse>>(boardUrl(ref), body)
       .then(unwrap),
 };

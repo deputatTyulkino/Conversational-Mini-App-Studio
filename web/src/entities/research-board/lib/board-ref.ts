@@ -19,7 +19,6 @@ export const isResearchBoardRoute = (payload: unknown): boolean => {
 export const boardRefFromMessage = (
   message: BoardHostMessage,
 ): BoardRef | null => {
-  if (!isResearchBoardRoute(message.payload)) return null;
   const inspect = message.inspect_payload;
   if (!inspect || inspect.app_id !== RESEARCH_BOARD_APP_ID) return null;
   return {
@@ -28,3 +27,7 @@ export const boardRefFromMessage = (
     boardId: inspect.instance_id,
   };
 };
+
+export const hasResearchBoard = (message: BoardHostMessage): boolean =>
+  boardRefFromMessage(message) !== null ||
+  isResearchBoardRoute(message.payload);

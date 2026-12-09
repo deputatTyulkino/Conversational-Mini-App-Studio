@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { researchBoardApi } from "../api/research-board-api";
+import { isNotFound } from "../lib/is-not-found";
 import type { BoardRef } from "./types";
 
 const POLL_INTERVAL_MS = 1500;
@@ -17,6 +18,7 @@ export function useBoardSummary(ref: BoardRef | null) {
     queryFn: () => researchBoardApi.getSummary(ref as BoardRef),
     enabled: ref !== null,
     staleTime: SUMMARY_STALE_MS,
+    retry: (failureCount, error) => failureCount < 2 && !isNotFound(error),
     refetchInterval: (query) =>
       query.state.data?.status === "analyzing" &&
       query.state.dataUpdateCount < MAX_POLLS

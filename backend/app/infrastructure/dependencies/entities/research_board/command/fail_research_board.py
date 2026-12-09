@@ -9,13 +9,13 @@ from fastapi import Depends
 from taskiq import TaskiqDepends
 
 
-def get_fail_refsearch_board(
+def get_fail_research_board(
     uow: Annotated[IUnitOfWork, Depends(get_uow)],
 ) -> FailResearchBoard:
     return FailResearchBoard(uow)
 
 
-def get_tasks_fail_refsearch_board(
+def get_tasks_fail_research_board(
     uow: Annotated[IUnitOfWork, TaskiqDepends(get_tasks_uow)],
 ) -> FailResearchBoard:
     return FailResearchBoard(uow)

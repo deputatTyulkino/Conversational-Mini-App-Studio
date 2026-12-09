@@ -1,4 +1,5 @@
 import { boardRefFromMessage, isResearchBoardRoute } from "../lib/board-ref";
+import { isNotFound } from "../lib/is-not-found";
 import type {
   BoardHostMessage,
   BoardRef,
@@ -41,11 +42,13 @@ export function useResearchBoardCardState(message: BoardHostMessage) {
   const ref = boardRefFromMessage(message);
   const query = useBoardSummary(ref);
   const routed = isResearchBoardRoute(message.payload);
-  const state = resolveCardState({
-    routed,
-    ref,
-    data: query.data,
-    isError: query.isError,
-  });
+  const state = isNotFound(query.error)
+    ? null
+    : resolveCardState({
+        routed,
+        ref,
+        data: query.data,
+        isError: query.isError,
+      });
   return { state, ref, retry: query.refetch };
 }

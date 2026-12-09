@@ -5,7 +5,8 @@ import { useOutboxChat } from "./outbox";
 import type { Message } from "./types";
 
 const byCreatedAt = (a: Message, b: Message) =>
-  Date.parse(a.created_at) - Date.parse(b.created_at);
+  Date.parse(a.created_at) - Date.parse(b.created_at) ||
+  Number(a.role === "assistant") - Number(b.role === "assistant");
 
 const selectMessages = (data: MessagesData): Message[] => {
   const unique = new Map(

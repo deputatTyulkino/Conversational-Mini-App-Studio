@@ -1,6 +1,7 @@
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import TypeVar
 
 from app.application.schemas.tool_router.tool_router_schema import (
     RouteCandidate,
@@ -9,16 +10,18 @@ from app.application.schemas.tool_router.tool_router_schema import (
     RouterInput,
     RouteStatus,
 )
-from app.application.services.tool_router.constants import NONE_CLASS
+from app.application.services.tool_router.constants import MANIFESTS_DIR, NONE_CLASS
 from app.application.services.tool_router.rules import rules_scorer
 from app.config.settings import get_settings
+from app.domain.entities.common import APP_IDS
+
+K = TypeVar("K", bound=str)
 
 # Функция оценки: получает текст, возвращает оценки четырёх классов
 Scorer = Callable[[str], dict[str, float]]
 
 # Папка backend/manifests. Считаем от этого файла, а не от текущей папки:
 # parents[0]=tool_router, [1]=services, [2]=application, [3]=app, [4]=backend
-MANIFESTS_DIR = Path(__file__).resolve().parents[4] / "manifests"
 
 
 def normalize_text(text: str) -> str:
@@ -26,7 +29,7 @@ def normalize_text(text: str) -> str:
     return " ".join(text.split())
 
 
-def rank(scores: dict[str, float]) -> list[tuple[str, float]]:
+def rank(scores: Mapping[K, float]) -> list[tuple[K, float]]:
     return sorted(scores.items(), key=lambda item: item[1], reverse=True)
 
 
@@ -68,7 +71,7 @@ def build_decision(
     gap = round(best_score - second_score, 6)
 
     candidates = [
-        RouteCandidate(app_id=name, score=score)
+        RouteCandidate(app_id=APP_IDS(name), score=score)
         for name, score in ranked
         if name != NONE_CLASS
     ]
@@ -76,7 +79,7 @@ def build_decision(
     if status == "matched":
         return RouteDecision(
             status=RouteStatus.MATCHED,
-            app_id=best_name,
+            app_id=APP_IDS(best_name),
             manifest_version=app_versions[best_name],
             confidence=best_score,
             margin=gap,

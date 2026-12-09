@@ -5,7 +5,7 @@ from app.application.schemas.tool_router.tool_router_schema import (
     RouterInput,
     RouteStatus,
 )
-from app.application.services.tool_router.tool_router_service import ToolRouterService
+from app.application.services.tool_router.e5 import E5ToolRouter
 from app.domain.entities.chat import ChatDomain
 from app.domain.entities.message import MessageDomain, MessageRole
 from app.domain.logging.i_logger import ILogger
@@ -19,12 +19,19 @@ ASSISTANT_REPLIES = {
 
 def build_assistant_reply(
     chat: ChatDomain,
-    tool_router: ToolRouterService,
+    tool_router: E5ToolRouter,
     route_input: RouterInput,
     logger: ILogger,
 ) -> tuple[MessageDomain, RouteDecision]:
     try:
         decision = tool_router(route_input)
+        logger.info(
+            "tool_router.decided",
+            router=type(tool_router).__name__,
+            status=decision.status.value,
+            confidence=decision.confidence,
+            text=route_input.text,
+        )
     except Exception:
         logger.exception("tool_router.failed", chat_id=str(chat.id))
         decision = RouteDecision(

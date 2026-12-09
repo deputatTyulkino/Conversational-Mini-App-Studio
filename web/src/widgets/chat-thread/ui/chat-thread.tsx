@@ -5,7 +5,7 @@ import {
   useMessages,
 } from "../../../entities/message";
 import {
-  isResearchBoardRoute,
+  hasResearchBoard,
   ResearchBoardMessageCard,
 } from "../../../entities/research-board";
 import { chatScope } from "../../../features/attach-files";
@@ -19,7 +19,6 @@ import {
 } from "../../../features/send-message";
 import { getErrorMessage } from "../../../shared/api";
 import { Button } from "../../../shared/ui";
-
 type ChatThreadProps = {
   chatId: string;
 };
@@ -152,7 +151,7 @@ export function ChatThread({ chatId }: ChatThreadProps) {
                 />
               )}
               renderExtras={(item) =>
-                isResearchBoardRoute(item.payload) ? (
+                hasResearchBoard(item) ? (
                   <ResearchBoardMessageCard message={item} onOpen={openBoard} />
                 ) : null
               }

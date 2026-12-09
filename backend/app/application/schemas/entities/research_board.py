@@ -192,7 +192,6 @@ class ResearchBoardRefRead(ReadSchema):
     revision: int = Field(ge=1)
     status: BoardStatus
     is_frozen: bool
-    summary: ResearchBoardSummaryRead | None = None
 
 
 class BoardCommand(InputSchema):

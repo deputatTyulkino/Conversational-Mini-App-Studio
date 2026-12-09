@@ -19,8 +19,8 @@ from app.infrastructure.dependencies.entities.research_board.command.analyze_res
     get_tasks_analyze_research_board,
 )
 from app.infrastructure.dependencies.entities.research_board.command.fail_research_board import (
-    get_fail_refsearch_board,
-    get_tasks_fail_refsearch_board,
+    get_fail_research_board,
+    get_tasks_fail_research_board,
 )
 from app.infrastructure.dependencies.entities.research_board.command.ingest_research_board import (
     get_ingest_research_board,
@@ -38,7 +38,7 @@ def get_process_research_board(
         IngestResearchSources, Depends(get_ingest_research_board)
     ],
     analyze_board: Annotated[AnalyzeResearchBoard, Depends(get_analyze_research_board)],
-    fail_board: Annotated[FailResearchBoard, Depends(get_fail_refsearch_board)],
+    fail_board: Annotated[FailResearchBoard, Depends(get_fail_research_board)],
     logger: Annotated[ILogger, Depends(get_logger)],
 ) -> ProcessResearchBoard:
     return ProcessResearchBoard(uow, ingest_sources, analyze_board, fail_board, logger)
@@ -53,7 +53,7 @@ def get_tasks_process_research_board(
         AnalyzeResearchBoard, TaskiqDepends(get_tasks_analyze_research_board)
     ],
     fail_board: Annotated[
-        FailResearchBoard, TaskiqDepends(get_tasks_fail_refsearch_board)
+        FailResearchBoard, TaskiqDepends(get_tasks_fail_research_board)
     ],
     logger: Annotated[ILogger, TaskiqDepends(get_logger)],
 ) -> ProcessResearchBoard:

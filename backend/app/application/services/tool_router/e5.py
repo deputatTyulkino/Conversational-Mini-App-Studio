@@ -10,14 +10,27 @@ from app.application.schemas.tool_router.tool_router_schema import (
     RouterInput,
     RouteStatus,
 )
-from app.application.services.tool_router.constants import NONE_CLASS
-from app.application.services.tool_router.tool_router_service import rank
+from app.application.services.tool_router.constants import (
+    E5_MODEL_DIR,
+    MANIFESTS_DIR,
+    NONE_CLASS,
+)
+from app.application.services.tool_router.tool_router_service import (
+    load_app_versions,
+    rank,
+)
+from app.domain.entities.common import APP_IDS
 
-APP_IDS = ("data_explorer", "project_planner", "research_board")
-ASK_PAIRS = {
-    "ask:data_explorer+project_planner": ("data_explorer", "project_planner"),
-    "ask:data_explorer+research_board": ("data_explorer", "research_board"),
-    "ask:project_planner+research_board": ("project_planner", "research_board"),
+ASK_PAIRS: dict[str, tuple[APP_IDS, APP_IDS]] = {
+    "ask:data_explorer+project_planner": (
+        APP_IDS.DATA_EXPLORER,
+        APP_IDS.PROJECT_PLANNER,
+    ),
+    "ask:data_explorer+research_board": (APP_IDS.DATA_EXPLORER, APP_IDS.RESEARCH_BOARD),
+    "ask:project_planner+research_board": (
+        APP_IDS.PROJECT_PLANNER,
+        APP_IDS.RESEARCH_BOARD,
+    ),
 }
 E5_ACTIONS = frozenset((*APP_IDS, NONE_CLASS, *ASK_PAIRS))
 E5_AUTO_OPEN_THRESHOLD = 0.90
@@ -30,10 +43,8 @@ def build_e5_decision(
     if scores.keys() != E5_ACTIONS:
         raise ValueError("Для решения E5 нужны оценки всех семи известных действий")
 
-    app_scores = {
-        app: score
-        for app, score in scores.items()
-        if app in APP_IDS and app in app_versions
+    app_scores: dict[APP_IDS, float] = {
+        app: scores[app] for app in APP_IDS if app in scores and app in app_versions
     }
     eligible = {
         action: score
@@ -72,10 +83,10 @@ def build_e5_decision(
     status = RouteStatus.MATCHED
     if confidence <= E5_AUTO_OPEN_THRESHOLD:
         status = RouteStatus.CONFIRMATION_REQUIRED
-        candidates = [RouteCandidate(app_id=action, score=confidence)]
+        candidates = [RouteCandidate(app_id=APP_IDS(action), score=confidence)]
     return RouteDecision(
         status=status,
-        app_id=action,
+        app_id=APP_IDS(action),
         manifest_version=app_versions[action],
         confidence=confidence,
         margin=margin,
@@ -180,3 +191,8 @@ class E5ToolRouter:
 
     def __call__(self, data: RouterInput) -> RouteDecision:
         return build_e5_decision(self.scorer(data.text), self._app_versions)
+
+
+def build_e5_router() -> E5ToolRouter:
+    app_versions = load_app_versions(MANIFESTS_DIR)
+    return E5ToolRouter(E5_MODEL_DIR, app_versions)

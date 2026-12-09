@@ -2,7 +2,7 @@ from app.domain.interfaces.app_launcher.app_launcher_dto import LaunchContext
 from app.domain.interfaces.board_file_process.board_file_process_interface import (
     IBoardFileProcess,
 )
-from app.infrastructure.taskiq import broker
+from app.infrastructure.taskiq.broker import broker
 from taskiq import AsyncBroker
 from taskiq.kicker import AsyncKicker
 

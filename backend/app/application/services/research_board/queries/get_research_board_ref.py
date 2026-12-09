@@ -25,4 +25,9 @@ class GetResearchBoardRef:
             self.logger.debug(
                 f"Board ref returned: board_id={board_id}, status={board.status}"
             )
-        return ResearchBoardRefRead.model_validate(board)
+        return ResearchBoardRefRead(
+            board_id=board.id,
+            revision=board.revision,
+            status=board.status,
+            is_frozen=board.is_frozen,
+        )

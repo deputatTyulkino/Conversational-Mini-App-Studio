@@ -6,7 +6,7 @@ from app.application.schemas.entities.message import MessageCreate, SendMessageR
 from app.application.schemas.tool_router.tool_router_schema import RouterInput
 from app.application.services.messages.assistant_reply import build_assistant_reply
 from app.application.services.messages.base_message_services import BaseMessageService
-from app.application.services.tool_router.tool_router_service import ToolRouterService
+from app.application.services.tool_router.e5 import E5ToolRouter
 from app.domain.entities.message import MessageRole
 from app.domain.exceptions.analysis import InvalidAppParamsError
 from app.domain.exceptions.attachment import AttachmentNotAvailableError
@@ -22,7 +22,7 @@ class CreateMessageService(BaseMessageService):
         self,
         uow: IUnitOfWork,
         logger: ILogger,
-        tool_router: ToolRouterService,
+        tool_router: E5ToolRouter,
         app_launcher: IAppLauncher,
     ):
         super().__init__(uow, logger)

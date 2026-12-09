@@ -1,9 +1,10 @@
-import type { AssistantMessage, BoardRef } from "../model/types";
+import type { Message } from "../../message";
+import type { BoardRef } from "../model/types";
 import { useResearchBoardCardState } from "../model/use-research-board-card-state";
 import { ResearchBoardCard } from "./research-board-card";
 
 interface Props {
-  message: AssistantMessage;
+  message: Message;
   onOpen: (ref: BoardRef) => void;
 }
 

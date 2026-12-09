@@ -12,7 +12,7 @@ from app.application.services.research_board.command.run_research_board import (
 from app.domain.logging.i_logger import ILogger
 from app.infrastructure.adapters.board_file_process import BoardFileProcess
 from app.infrastructure.dependencies.entities.research_board.command.fail_research_board import (
-    get_fail_refsearch_board,
+    get_fail_research_board,
 )
 from app.infrastructure.dependencies.entities.research_board.command.run_research_board import (
     get_run_research_board,
@@ -23,7 +23,7 @@ from fastapi import Depends
 
 def get_research_board_launcher(
     run_research_board: Annotated[RunResearchBoard, Depends(get_run_research_board)],
-    fail_board: Annotated[FailResearchBoard, Depends(get_fail_refsearch_board)],
+    fail_board: Annotated[FailResearchBoard, Depends(get_fail_research_board)],
     logger: Annotated[ILogger, Depends(get_logger)],
 ) -> ResearchBoardLauncher:
     return ResearchBoardLauncher(

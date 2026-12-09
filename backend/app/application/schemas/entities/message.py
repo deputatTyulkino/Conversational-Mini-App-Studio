@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Annotated, Any, Self
 from uuid import UUID
@@ -5,16 +6,11 @@ from uuid import UUID
 from app.application.schemas.common import InputSchema, ReadSchema
 from app.application.schemas.entities.attachment import AttachmentRead
 from app.application.schemas.entities.inspect import InspectPayload
-from app.application.schemas.entities.research_board_payloads import (
-    ResearchBoardResultPayload,
-)
 from app.application.schemas.tool_router.tool_router_schema import RoutePayload
 from app.domain.entities.message import MessageDomain, MessageRole
 from pydantic import (
-    AwareDatetime,
     Field,
     StringConstraints,
-    TypeAdapter,
     field_validator,
     model_validator,
 )
@@ -24,20 +20,16 @@ MessageContent = Annotated[
     StringConstraints(strip_whitespace=True, min_length=1, max_length=4000),
 ]
 
-MessagePayload = Annotated[
-    RoutePayload | ResearchBoardResultPayload, Field(discriminator="type")
-]
-
-_message_payload_adapter: TypeAdapter[MessagePayload] = TypeAdapter(MessagePayload)
-
-
-def parse_message_payload(payload: dict[str, Any] | None) -> MessagePayload | None:
-    if payload is None:
-        return None
-    return _message_payload_adapter.validate_python(payload)
-
 
 MAX_ATTACHMENTS_PER_MESSAGE = 10
+
+
+def parse_message_payload(raw: Mapping[str, Any] | None) -> RoutePayload | None:
+    if not raw:
+        return None
+    if raw.get("type") != "route":
+        return None
+    return RoutePayload.model_validate(raw)
 
 
 class MessageRead(ReadSchema):
@@ -45,13 +37,25 @@ class MessageRead(ReadSchema):
     chat_id: UUID
     role: MessageRole
     content: str
-    payload: MessagePayload | None = None
-    created_at: AwareDatetime
+    payload: RoutePayload | None = None
+    created_at: datetime
     attachments: list[AttachmentRead] = Field(default_factory=list)
+    inspect_payload: InspectPayload | None = None
+
+    @field_validator("payload", mode="before")
+    @classmethod
+    def _parse_payload(cls, value: Any) -> RoutePayload | None:
+        if isinstance(value, RoutePayload):
+            return value
+        return parse_message_payload(value)
 
 
-class AssistantMessageRead(MessageRead):
-    inspect_payload: InspectPayload | None
+def to_message_read(
+    message: MessageDomain, inspect_payload: InspectPayload | None = None
+) -> MessageRead:
+    return MessageRead.model_validate(message).model_copy(
+        update={"inspect_payload": inspect_payload}
+    )
 
 
 class MessageBase(InputSchema):
@@ -78,7 +82,7 @@ class MessageUpdate(MessageBase): ...
 class SendMessageResponse(ReadSchema):
     client_message_id: UUID | None = None
     user_message: MessageRead
-    assistant_message: AssistantMessageRead
+    assistant_message: MessageRead
 
     @classmethod
     def build(
@@ -90,16 +94,8 @@ class SendMessageResponse(ReadSchema):
     ) -> "SendMessageResponse":
         return cls(
             client_message_id=client_message_id,
-            user_message=MessageRead.model_validate(user_message),
-            assistant_message=AssistantMessageRead(
-                id=assistant_message.id,
-                chat_id=assistant_message.chat_id,
-                role=assistant_message.role,
-                content=assistant_message.content,
-                created_at=assistant_message.created_at,
-                inspect_payload=inspect_payload,
-                payload=parse_message_payload(None),
-            ),
+            user_message=to_message_read(user_message),
+            assistant_message=to_message_read(assistant_message, inspect_payload),
         )
 
 
@@ -122,10 +118,15 @@ class MessagePage(ReadSchema):
     next_before_id: UUID | None = None
 
     @classmethod
-    def build(cls, messages: list[MessageDomain], limit: int) -> Self:
+    def build(
+        cls,
+        messages: list[MessageDomain],
+        limit: int,
+        inspect_payloads: Mapping[UUID, InspectPayload],
+    ) -> Self:
         has_more = len(messages) > limit
         page = messages[1:] if has_more else messages
-        items = [MessageRead.model_validate(m) for m in page]
+        items = [to_message_read(m, inspect_payloads.get(m.id)) for m in page]
         oldest = items[0] if has_more else None
         return cls(
             items=items,

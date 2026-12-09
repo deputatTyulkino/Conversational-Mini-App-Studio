@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from uuid import UUID
 
 from app.domain.entities.inspect import InspectDomain
@@ -106,3 +107,16 @@ class InspectRepo(IInspectRepo):
             self.logger.debug(f"Inspect not found: message_id={message_id}")
             return None
         return self._to_domain_model(inspect)
+
+    async def list_by_instance_ids(
+        self, instance_ids: Sequence[UUID]
+    ) -> dict[UUID | None, InspectDomain]:
+        if not instance_ids:
+            return {}
+        stmt = (
+            select(InspectORM)
+            .where(InspectORM.instance_id.in_(instance_ids))
+            .order_by(InspectORM.created_at)
+        )
+        rows = (await self.session.execute(stmt)).scalars().all()
+        return {row.instance_id: self._to_domain_model(row) for row in rows}

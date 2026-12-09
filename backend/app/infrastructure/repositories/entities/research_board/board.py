@@ -184,6 +184,17 @@ class ResearchBoardRepo(IResearchBoardRepo):
             return None
         return self._to_domain_board_model(board)
 
+    async def list_by_message_ids(
+        self, message_ids: Sequence[UUID]
+    ) -> dict[UUID, BoardDomain]:
+        if not message_ids:
+            return {}
+        stmt = select(ResearchBoardORM).where(
+            ResearchBoardORM.message_id.in_(message_ids)
+        )
+        rows = (await self.session.execute(stmt)).scalars().all()
+        return {row.message_id: self._to_domain_board_model(row) for row in rows}
+
     async def update_board(self, board: BoardDomain) -> None:
         stmt = (
             update(ResearchBoardORM)
@@ -447,8 +458,9 @@ class ResearchBoardRepo(IResearchBoardRepo):
             )
             .returning(ResearchEvidenceORM.id)
         )
-        result = cast(CursorResult[Any], await self.session.execute(stmt))
+        result = await self.session.execute(stmt)
+        deleted = len(result.scalars().all())
         self.logger.debug(
-            f"Evidence deleted: count={result.rowcount} board_id={board_id}, claim_id={claim_id}"
+            f"Evidence deleted: count={deleted} board_id={board_id}, claim_id={claim_id}"
         )
-        return result.rowcount
+        return deleted

@@ -19,6 +19,11 @@ class IResearchBoardRepo(ABC):
     async def get_board_by_message(self, message_id: UUID) -> BoardDomain | None: ...
 
     @abstractmethod
+    async def list_by_message_ids(
+        self, message_ids: Sequence[UUID]
+    ) -> dict[UUID, BoardDomain]: ...
+
+    @abstractmethod
     async def update_board(self, board: BoardDomain) -> None: ...
 
     @abstractmethod

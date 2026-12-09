@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from uuid import UUID
 
 from app.domain.entities.inspect import InspectDomain
@@ -16,3 +17,8 @@ class IInspectRepo(ABC):
 
     @abstractmethod
     async def update(self, inspect: InspectDomain) -> None: ...
+
+    @abstractmethod
+    async def list_by_instance_ids(
+        self, instance_ids: Sequence[UUID]
+    ) -> dict[UUID | None, InspectDomain]: ...

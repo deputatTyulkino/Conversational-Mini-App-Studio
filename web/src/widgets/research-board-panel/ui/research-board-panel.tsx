@@ -128,7 +128,7 @@ export function ResearchBoardPanel({ renderBoard }: ResearchBoardPanelProps) {
     <Sheet open={isOpen} onOpenChange={handleOpenChange}>
       <SheetContent
         side="right"
-        className="w-full gap-0 p-0 sm:w-1/2 sm:max-w-none"
+        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:w-1/2 data-[side=right]:sm:max-w-none"
       >
         <SheetHeader className="border-b p-4">
           <SheetTitle>Research Board</SheetTitle>

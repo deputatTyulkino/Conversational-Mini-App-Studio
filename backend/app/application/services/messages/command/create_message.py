@@ -3,7 +3,9 @@ from uuid import UUID
 
 from app.application.schemas.entities.inspect import InspectPayload
 from app.application.schemas.entities.message import MessageCreate, SendMessageResponse
-from app.application.schemas.tool_router.tool_router_schema import RouterInput
+from app.application.schemas.tool_router.tool_router_schema import (
+    RouterInput,
+)
 from app.application.services.messages.assistant_reply import build_assistant_reply
 from app.application.services.messages.base_message_services import BaseMessageService
 from app.application.services.tool_router.e5 import E5ToolRouter

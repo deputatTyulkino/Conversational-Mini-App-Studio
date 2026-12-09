@@ -7,13 +7,11 @@ from app.domain.interfaces.app_launcher.app_launcher_dto import LaunchContext
 from app.infrastructure.dependencies.entities.research_board.command.process_research_board import (
     get_tasks_process_research_board,
 )
-from app.infrastructure.taskiq import broker
+from app.infrastructure.taskiq.broker import broker
 from taskiq import TaskiqDepends
 
 
-@broker.task(  # pyright: ignore[reportAttributeAccessIssue]
-    name="research_board.file_process", retry_on_error=True, max_retries=3
-)
+@broker.task(task_name="research_board.file_process", retry_on_error=True, max_retries=3)
 async def board_file_process(
     ctx: LaunchContext,
     board_process_file: Annotated[

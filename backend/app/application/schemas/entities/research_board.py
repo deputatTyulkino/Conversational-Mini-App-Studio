@@ -133,7 +133,6 @@ class ResearchClaimRead(ReadSchema):
     id: UUID
     text: str
     origin: Origin
-    status: ReviewStatus
     fragment_id: UUID | None = None
     start: int | None = None
     end: int | None = None
@@ -167,8 +166,18 @@ class ResearchBoardRead(ReadSchema):
     @classmethod
     def build(cls, snapshot: BoardSnapshot) -> Self:
         unsupported_claims = find_unsupported_claims(snapshot.claims, snapshot.evidence)
+        board = snapshot.board
         return cls(
-            meta=ResearchBoardMetaRead.model_validate(snapshot.board),
+            meta=ResearchBoardMetaRead(
+                board_id=board.id,
+                chat_id=board.chat_id,
+                message_id=board.message_id,
+                revision=board.revision,
+                status=board.status,
+                is_frozen=board.is_frozen,
+                updated_at=board.updated_at,
+                created_at=board.created_at,
+            ),
             summary=ResearchBoardSummaryRead.build(
                 snapshot.sources,
                 snapshot.claims,

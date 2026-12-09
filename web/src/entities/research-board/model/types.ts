@@ -55,7 +55,6 @@ export interface BoardSummaryRead {
   revision: number;
   status: BoardStatus;
   is_frozen: boolean;
-  summary: BoardSummary;
 }
 
 export interface Source {

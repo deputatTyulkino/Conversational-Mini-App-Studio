@@ -1,20 +1,14 @@
 import { boardRefFromMessage, isResearchBoardRoute } from "../lib/board-ref";
 import { isNotFound } from "../lib/is-not-found";
-import type {
-  BoardHostMessage,
-  BoardRef,
-  BoardSummary,
-  BoardSummaryRead,
-} from "./types";
+import type { BoardHostMessage, BoardRef, BoardSummaryRead } from "./types";
 import { useBoardSummary } from "./use-board-summary";
-
 export type BoardCardState =
   | { kind: "pending" }
   | { kind: "loading" }
   | { kind: "analyzing" }
   | { kind: "failed" }
   | { kind: "error" }
-  | { kind: "ready"; summary: BoardSummary; frozen: boolean };
+  | { kind: "ready"; frozen: boolean };
 
 interface ResolveArgs {
   routed: boolean;
@@ -33,7 +27,7 @@ export function resolveCardState({
   if (data) {
     if (data.status === "analyzing") return { kind: "analyzing" };
     if (data.status === "failed") return { kind: "failed" };
-    return { kind: "ready", summary: data.summary, frozen: data.is_frozen };
+    return { kind: "ready", frozen: data.is_frozen };
   }
   return isError ? { kind: "error" } : { kind: "loading" };
 }

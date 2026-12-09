@@ -13,7 +13,7 @@ from app.infrastructure.dependencies.storage.file_storage import (
     get_file_storage,
     get_tasks_file_storage,
 )
-from app.infrastructure.dependencies.uow.uow_depends import get_uow
+from app.infrastructure.dependencies.uow.uow_depends import get_tasks_uow, get_uow
 from app.infrastructure.logging.logger import get_logger
 from fastapi import Depends
 from taskiq import TaskiqDepends
@@ -35,7 +35,7 @@ def get_ingest_research_board(
 
 
 def get_tasks_ingest_research_board(
-    uow: Annotated[IUnitOfWork, TaskiqDepends(get_uow)],
+    uow: Annotated[IUnitOfWork, TaskiqDepends(get_tasks_uow)],
     file_storage: Annotated[IFileStorage, TaskiqDepends(get_tasks_file_storage)],
     logger: Annotated[ILogger, TaskiqDepends(get_logger)],
 ) -> IngestResearchSources:

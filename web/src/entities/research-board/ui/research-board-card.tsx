@@ -1,19 +1,11 @@
-import {
-  ArrowRight,
-  CircleAlert,
-  CircleCheck,
-  CircleHelp,
-  Layers,
-  Lock,
-} from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { ArrowRight, Layers, Lock } from "lucide-react";
+import { useId } from "react";
 import {
   Badge,
   Button,
   Card,
   CardContent,
   CardFooter,
-  Skeleton,
 } from "../../../shared/ui";
 import type { BoardCardState } from "../model/use-research-board-card-state";
 
@@ -31,87 +23,6 @@ const SUBTITLE: Record<BoardCardState["kind"], string> = {
   error: "Не удалось получить сводку",
   ready: "Доска готова",
 };
-
-function Stat({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: number;
-}) {
-  return (
-    <div className="flex items-center gap-2 text-sm">
-      {icon}
-      <span className="text-muted-foreground">{label}</span>
-      <span className="ml-auto font-medium tabular-nums">{value}</span>
-    </div>
-  );
-}
-
-function CardBody({ state }: { state: BoardCardState }) {
-  if (
-    state.kind === "pending" ||
-    state.kind === "loading" ||
-    state.kind === "analyzing"
-  ) {
-    return (
-      <div className="grid gap-2" aria-hidden>
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-4/5" />
-        <Skeleton className="h-4 w-3/5" />
-      </div>
-    );
-  }
-
-  if (state.kind === "failed" || state.kind === "error") {
-    return (
-      <div className="flex items-center gap-2 text-sm text-red-700 dark:text-red-400">
-        <CircleAlert className="size-4 shrink-0" aria-hidden />
-        <span>
-          {state.kind === "failed"
-            ? "Не удалось разобрать источники."
-            : "Сводка недоступна."}
-        </span>
-      </div>
-    );
-  }
-
-  const { summary } = state;
-
-  return (
-    <div className="grid gap-1.5">
-      <Stat
-        icon={<Layers className="size-4 text-muted-foreground" aria-hidden />}
-        label="Утверждений"
-        value={summary.claims_total}
-      />
-      <Stat
-        icon={
-          <CircleCheck
-            className="size-4 text-green-600 dark:text-green-500"
-            aria-hidden
-          />
-        }
-        label="Подтверждено"
-        value={summary.claims_supported}
-      />
-      <Stat
-        icon={<CircleAlert className="size-4 text-amber-500" aria-hidden />}
-        label="С противоречием"
-        value={summary.claims_contradicted + summary.claims_mixed}
-      />
-      <Stat
-        icon={
-          <CircleHelp className="size-4 text-muted-foreground" aria-hidden />
-        }
-        label="Без источника"
-        value={summary.claims_unsupported}
-      />
-    </div>
-  );
-}
 
 export function ResearchBoardCard({
   state,
@@ -155,7 +66,6 @@ export function ResearchBoardCard({
             </Badge>
           )}
         </div>
-        <CardBody state={state} />
       </CardContent>
 
       <CardFooter className="justify-end px-4">

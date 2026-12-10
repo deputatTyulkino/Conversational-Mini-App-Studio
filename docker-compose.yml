@@ -22,6 +22,12 @@ x-prod-reds: &x-prod-redis
         memory: 128M
   <<: *x-logging
 
+x-backend-env: &x-backend-env
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+  UPLOAD_ROOT: /app/uploads
+  REDIS_BROKER_URL: redis://redis-broker:6379/0
+  REDIS_RESULT_URL: redis://redis-results:6379/0
+
 services:
   db:
     image: postgres:16-alpine
@@ -69,13 +75,11 @@ services:
       --appendonly no
     <<: *x-prod-redis
 
-
   migrate:
     build: ./backend
     image: mini-app-studio-backend
     env_file: ./backend/.env
-    environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    environment: *x-backend-env
     command: ["alembic", "upgrade", "head"]
     depends_on:
       db:
@@ -92,9 +96,7 @@ services:
     build: ./backend
     image: mini-app-studio-backend
     env_file: ./backend/.env
-    environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-      UPLOAD_ROOT: /app/uploads
+    environment: *x-backend-env
     restart: unless-stopped
     volumes:
       - uploads:/app/uploads
@@ -113,10 +115,10 @@ services:
       resources:
         limits:
           cpus: "1.0"
-          memory: 512M
+          memory: 2G
         reservations:
           cpus: "0.25"
-          memory: 256M
+          memory: 1G
     <<: *x-logging
 
   taskiq-worker:
@@ -124,12 +126,13 @@ services:
     image: mini-app-studio-backend
     env_file: ./backend/.env
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-      UPLOAD_ROOT: /app/uploads
-    command: ["taskiq", "worker", "app.infrastructure.taskiq.broker:broker", "--workers", "2"]
+      <<: *x-backend-env
+      HF_HOME: /app/.cache/huggingface
+    command: ["taskiq", "worker", "app.infrastructure.taskiq.broker:broker", "app.infrastructure.taskiq.tasks.file_tasks", "--workers", "1"]
     restart: unless-stopped
     volumes:
       - uploads:/app/uploads
+      - hf_cache:/app/.cache/huggingface
     depends_on:
       db:
         condition: service_healthy
@@ -143,10 +146,10 @@ services:
       resources:
         limits:
           cpus: "1.0"
-          memory: 512M
+          memory: 4G
         reservations:
           cpus: "0.25"
-          memory: 256M
+          memory: 1G
     <<: *x-logging
 
   frontend:
@@ -176,3 +179,4 @@ volumes:
   pgdata:
   uploads:
   redis_broker_data:
+  hf_cache:

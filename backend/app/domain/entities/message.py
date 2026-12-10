@@ -48,7 +48,7 @@ class MessageDomain(AggregateRoot):
         role: MessageRole,
         content: str,
         payload: dict[str, Any] | None = None,
-        created_at: datetime = utcnow(),
+        created_at: datetime | None = None,
     ) -> "MessageDomain":
         message = cls(
             id=uuid4(),
@@ -56,7 +56,7 @@ class MessageDomain(AggregateRoot):
             role=role,
             content=content,
             payload=payload,
-            created_at=created_at,
+            created_at=created_at if created_at is not None else utcnow(),
         )
         message._record(
             MessageCreated(

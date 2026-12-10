@@ -11,10 +11,10 @@ from taskiq_redis import RedisAsyncResultBackend, RedisStreamBroker
 settings = get_settings()
 
 broker = (
-    RedisStreamBroker(url=settings.redis_url)
+    RedisStreamBroker(url=settings.redis_broker_url)
     .with_result_backend(
         RedisAsyncResultBackend(
-            redis_url=settings.redis_url,
+            redis_url=settings.redis_result_url,
             result_ex_time=settings.taskiq_result_ttl_seconds,
         )
     )

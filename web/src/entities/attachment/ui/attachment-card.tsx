@@ -11,6 +11,7 @@ type AttachmentCardProps = {
   tone?: "default" | "error";
   progress?: number | null;
   className?: string;
+  actions?: ReactNode;
 };
 
 export function AttachmentCard({
@@ -21,6 +22,7 @@ export function AttachmentCard({
   tone = "default",
   progress = null,
   className,
+  actions,
 }: AttachmentCardProps) {
   return (
     <div
@@ -51,6 +53,7 @@ export function AttachmentCard({
           />
         )}
       </div>
+      {actions && <div className="flex shrink-0 items-center">{actions}</div>}
     </div>
   );
 }

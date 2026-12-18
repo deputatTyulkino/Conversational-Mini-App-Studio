@@ -1,6 +1,7 @@
 from .attachments import AttachmentORM
 from .audit import AuditORM
 from .chats import ChatORM
+from .data_explorer import DatasetORM
 from .inspect import InspectORM
 from .messages import MessageORM
 from .projects import ProjectORM
@@ -14,6 +15,7 @@ __all__ = [
     "AttachmentORM",
     "AuditORM",
     "ChatORM",
+    "DatasetORM",
     "InspectORM",
     "MessageORM",
     "ProjectORM",

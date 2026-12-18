@@ -4,6 +4,7 @@ from typing import Self
 from app.domain.interfaces.audit.audit_interface import IAuditRepo
 from app.domain.interfaces.entities.attachment import IAttachmentRepo
 from app.domain.interfaces.entities.chat import IChatRepo
+from app.domain.interfaces.entities.data_explorer import IDataExplorerRepo
 from app.domain.interfaces.entities.message import IMessageRepo
 from app.domain.interfaces.entities.project import IProjectRepo
 from app.domain.interfaces.entities.research_board.board import IResearchBoardRepo
@@ -14,6 +15,7 @@ from app.domain.logging.i_logger import ILogger
 from app.infrastructure.repositories.audit.audit_repo import AuditRepo
 from app.infrastructure.repositories.entities.attachment import AttachmentRepo
 from app.infrastructure.repositories.entities.chat import ChatRepo
+from app.infrastructure.repositories.entities.data_explorer import DataExplorerRepo
 from app.infrastructure.repositories.entities.message import MessageRepo
 from app.infrastructure.repositories.entities.project import ProjectRepo
 from app.infrastructure.repositories.entities.research_board.board import (
@@ -28,8 +30,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 class UnitOfWork(IUnitOfWork):
     def __init__(
-        self, session_factory: async_sessionmaker[AsyncSession], logger: ILogger
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        logger: ILogger,
     ):
+        self._data_explorer: IDataExplorerRepo | None = None
         self.logger = logger
         self.session_factory = session_factory
         self.session: AsyncSession | None = None
@@ -41,6 +46,12 @@ class UnitOfWork(IUnitOfWork):
         self._research_board_fragment: IResearchFragmentRepo | None = None
         self._inspect: IInspectRepo | None = None
         self._audit: IAuditRepo | None = None
+
+    @property
+    def data_explorer(self) -> IDataExplorerRepo:
+        if self._data_explorer is None:
+            raise RuntimeError("Unit of Work не инициализирован")
+        return self._data_explorer
 
     @property
     def message(self) -> IMessageRepo:
@@ -94,6 +105,7 @@ class UnitOfWork(IUnitOfWork):
         if self.session is not None:
             raise RuntimeError("UnitOfWork уже активен")
         self.session = self.session_factory()
+        self._data_explorer = DataExplorerRepo(self.session, self.logger)
         self._message = MessageRepo(self.session, self.logger)
         self._chat = ChatRepo(self.session, self.logger)
         self._project = ProjectRepo(self.session, self.logger)
@@ -123,6 +135,7 @@ class UnitOfWork(IUnitOfWork):
             if self.session is not None:
                 await self.session.close()
             self.session = None
+            self._data_explorer = None
             self._chat = None
             self._message = None
             self._project = None

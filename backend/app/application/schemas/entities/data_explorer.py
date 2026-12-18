@@ -1,0 +1,35 @@
+from uuid import UUID
+
+from app.application.schemas.common import InputSchema, ReadSchema
+from app.domain.entities.data_explorer.table import Column
+from app.domain.entities.data_explorer.view import (
+    ChartAxes,
+    NumberRange,
+    TableView,
+    TextSelection,
+    ViewSettings,
+)
+from app.domain.entities.inspect import InspectStatus
+
+
+class DataExplorerViewRequest(InputSchema):
+    filters: tuple[NumberRange | TextSelection, ...] = ()
+    chart: ChartAxes | None = None
+
+    def to_settings(self) -> ViewSettings:
+        return ViewSettings(self.filters, self.chart)
+
+
+class DataExplorerRead(ReadSchema):
+    status: InspectStatus
+    columns: tuple[Column, ...] = ()
+    view: TableView | None = None
+    text_options: dict[str, tuple[str, ...]] | None = None
+    number_bounds: dict[str, tuple[int | float, int | float] | None] | None = None
+    error: str | None = None
+
+
+class DataExplorerProcessingResult(ReadSchema):
+    dataset_id: UUID
+    rows: int
+    columns: int

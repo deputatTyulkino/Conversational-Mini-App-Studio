@@ -6,6 +6,9 @@ from app.application.services.messages.command.create_message import (
 from app.domain.interfaces.app_launcher.app_launcher_interface import IAppLauncher
 from app.domain.interfaces.uow.uow_interface import IUnitOfWork
 from app.domain.logging.i_logger import ILogger
+from app.infrastructure.dependencies.app_launcher.data_explorer_launcher import (
+    get_data_explorer_launcher,
+)
 from app.infrastructure.dependencies.app_launcher.research_board_launcher import (
     get_research_board_launcher,
 )
@@ -19,7 +22,8 @@ def create_message_service(
     uow: Annotated[IUnitOfWork, Depends(get_uow)],
     logger: Annotated[ILogger, Depends(get_logger)],
     app_launcher: Annotated[IAppLauncher, Depends(get_research_board_launcher)],
+    data_explorer: Annotated[IAppLauncher, Depends(get_data_explorer_launcher)],
 ) -> CreateMessageService:
     return CreateMessageService(
-        uow, logger, request.app.state.tool_router, app_launcher
+        uow, logger, request.app.state.tool_router, app_launcher, data_explorer
     )

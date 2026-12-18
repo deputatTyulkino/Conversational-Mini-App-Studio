@@ -6,6 +6,7 @@ from typing import Self
 from app.domain.interfaces.audit.audit_interface import IAuditRepo
 from app.domain.interfaces.entities.attachment import IAttachmentRepo
 from app.domain.interfaces.entities.chat import IChatRepo
+from app.domain.interfaces.entities.data_explorer import IDataExplorerRepo
 from app.domain.interfaces.entities.message import IMessageRepo
 from app.domain.interfaces.entities.project import IProjectRepo
 from app.domain.interfaces.entities.research_board.board import IResearchBoardRepo
@@ -16,6 +17,10 @@ logger = logging.getLogger(__name__)
 
 
 class IUnitOfWork(ABC):
+    @property
+    @abstractmethod
+    def data_explorer(self) -> IDataExplorerRepo: ...
+
     @property
     @abstractmethod
     def chat(sellf) -> IChatRepo: ...

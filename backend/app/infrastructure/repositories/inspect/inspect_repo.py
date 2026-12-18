@@ -92,6 +92,11 @@ class InspectRepo(IInspectRepo):
             f"app_id={inspect.app_id}, validation_ok={inspect.validation_ok}"
         )
 
+    async def get_for_update(self, inspect_id: UUID) -> InspectDomain | None:
+        query = select(InspectORM).where(InspectORM.id == inspect_id).with_for_update()
+        row = (await self.session.execute(query)).scalar_one_or_none()
+        return self._to_domain_model(row) if row is not None else None
+
     async def get(self, inspect_id: UUID) -> InspectDomain | None:
         query = select(InspectORM).filter(InspectORM.id == inspect_id)
         inspect = (await self.session.execute(query)).scalar_one_or_none()

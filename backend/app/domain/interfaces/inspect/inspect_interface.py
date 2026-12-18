@@ -13,6 +13,9 @@ class IInspectRepo(ABC):
     async def get(self, inspect_id: UUID) -> InspectDomain | None: ...
 
     @abstractmethod
+    async def get_for_update(self, inspect_id: UUID) -> InspectDomain | None: ...
+
+    @abstractmethod
     async def get_by_message(self, message_id: UUID) -> InspectDomain | None: ...
 
     @abstractmethod

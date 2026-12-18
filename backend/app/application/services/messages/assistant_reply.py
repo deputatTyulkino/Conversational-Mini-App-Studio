@@ -26,14 +26,11 @@ def build_assistant_reply(
     try:
         decision = tool_router(route_input)
         logger.info(
-            "tool_router.decided",
-            router=type(tool_router).__name__,
-            status=decision.status.value,
-            confidence=decision.confidence,
-            text=route_input.text,
+            f"Routed message: chat_id={chat.id}, app_id={decision.app_id}, "
+            f"status={decision.status.value}, confidence={decision.confidence}"
         )
     except Exception:
-        logger.exception("tool_router.failed", chat_id=str(chat.id))
+        logger.exception(f"Failed to route message: chat_id={chat.id}")
         decision = RouteDecision(
             status=RouteStatus.NONE,
             confidence=0.0,

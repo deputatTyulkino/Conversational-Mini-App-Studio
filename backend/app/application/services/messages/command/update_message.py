@@ -29,11 +29,14 @@ class UpdateMessageService(BaseMessageService):
         tool_router: E5ToolRouter,
         file_storage: IFileStorage,
         app_launcher: IAppLauncher,
+        *additional_launchers: IAppLauncher,
     ):
         super().__init__(uow, logger)
         self.tool_router = tool_router
         self.file_storage = file_storage
-        self.app_launcher = app_launcher
+        self.launchers = {
+            item.app_id: item for item in (app_launcher, *additional_launchers)
+        }
 
     async def __call__(
         self, chat_id: UUID, message_id: UUID, message_data: MessageUpdate
@@ -89,23 +92,28 @@ class UpdateMessageService(BaseMessageService):
                 chat_id=chat_id,
                 user_message_id=message.id,
                 assistant_message_id=assistant_message.id,
-                attachment_ids=[at.id for at in attached],
+                attachment_ids=[at.id for at in final_attachments],
                 app_id=str(decision.app_id) if decision.app_id is not None else None,
                 route_confidence=decision.confidence,
             )
             inspect_payload = None
+            launcher = (
+                self.launchers.get(launch_context.app_id)
+                if launch_context.app_id
+                else None
+            )
             if (
-                decision.status == "matched"
+                launcher is not None
+                and decision.status == "matched"
                 and decision.manifest_version is not None
                 and decision.app_id is not None
             ):
                 try:
-                    await self.app_launcher.prepare(launch_context)
+                    await launcher.prepare(launch_context)
                 except InvalidAppParamsError as exc:
                     self.logger.warning(
-                        "app_run.invalid_params",
-                        run_id=str(inspect_id),
-                        errors=exc.errors,
+                        f"Rejected application parameters: inspect_id={inspect_id}, "
+                        f"app_id={decision.app_id}, errors={len(exc.errors)}"
                     )
                 else:
                     inspect_payload = InspectPayload(
@@ -114,19 +122,16 @@ class UpdateMessageService(BaseMessageService):
                         app_id=decision.app_id,
                         manifest_version=decision.manifest_version,
                     )
-                await uow.commit()
             await uow.commit()
         await self.file_storage.delete_many(removed_paths)
         self.logger.info(
-            "message.updated",
-            chat_id=str(chat_id),
-            message_id=str(message_id),
-            attached=len(attached),
-            removed=len(removed_paths),
-            route_status=decision.status.value,
+            f"Updated user message: chat_id={chat_id}, message_id={message_id}, "
+            f"assistant_message_id={assistant_message.id}, app_id={decision.app_id}, "
+            f"inspect_id={inspect_id if launcher else None}, route_status={decision.status.value}, "
+            f"attached={len(attached)}, removed={len(removed_paths)}"
         )
-        if inspect_payload is not None:
-            await self.app_launcher.start(launch_context)
+        if inspect_payload is not None and launcher is not None:
+            await launcher.start(launch_context)
         return SendMessageResponse.build(
             client_message_id=None,
             user_message=message,

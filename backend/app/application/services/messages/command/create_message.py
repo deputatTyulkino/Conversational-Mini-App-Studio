@@ -26,10 +26,13 @@ class CreateMessageService(BaseMessageService):
         logger: ILogger,
         tool_router: E5ToolRouter,
         app_launcher: IAppLauncher,
+        *additional_launchers: IAppLauncher,
     ):
         super().__init__(uow, logger)
         self.tool_router = tool_router
-        self.app_launcher = app_launcher
+        self.launchers = {
+            item.app_id: item for item in (app_launcher, *additional_launchers)
+        }
 
     async def __call__(
         self, chat_id: UUID, message_data: MessageCreate
@@ -77,18 +80,23 @@ class CreateMessageService(BaseMessageService):
                 route_confidence=decision.confidence,
             )
             inspect_payload = None
+            launcher = (
+                self.launchers.get(launch_context.app_id)
+                if launch_context.app_id
+                else None
+            )
             if (
-                decision.status == "matched"
+                launcher is not None
+                and decision.status == "matched"
                 and decision.manifest_version is not None
                 and decision.app_id is not None
             ):
                 try:
-                    await self.app_launcher.prepare(launch_context)
+                    await launcher.prepare(launch_context)
                 except InvalidAppParamsError as exc:
                     self.logger.warning(
-                        "app_run.invalid_params",
-                        run_id=str(inspect_id),
-                        errors=exc.errors,
+                        f"Rejected application parameters: inspect_id={inspect_id}, "
+                        f"app_id={decision.app_id}, errors={len(exc.errors)}"
                     )
                 else:
                     inspect_payload = InspectPayload(
@@ -97,15 +105,15 @@ class CreateMessageService(BaseMessageService):
                         app_id=decision.app_id,
                         manifest_version=decision.manifest_version,
                     )
-                await uow.commit()
+            await uow.commit()
         self.logger.info(
-            f"Create user message: chat_id={chat_id}, message_id={message.id}, attachments={attached}, route_status={decision.status.value}, route_app_id={decision.app_id}",
+            f"Created user message: chat_id={chat_id}, message_id={message.id}, attachment_count={len(attached)}, route_status={decision.status.value}, route_app_id={decision.app_id}",
         )
         self.logger.info(
-            f"Create assistant message: chat_id={chat_id}, message_id={assistant_message.id}, inspect_id={inspect_payload.inspect_id if inspect_payload is not None else None}, app_id={decision.app_id}, instance_id={inspect_payload.instance_id if inspect_payload is not None else None}",
+            f"Created assistant message: chat_id={chat_id}, message_id={assistant_message.id}, inspect_id={inspect_payload.inspect_id if inspect_payload is not None else None}, app_id={decision.app_id}, instance_id={inspect_payload.instance_id if inspect_payload is not None else None}",
         )
-        if inspect_payload is not None:
-            await self.app_launcher.start(launch_context)
+        if inspect_payload is not None and launcher is not None:
+            await launcher.start(launch_context)
         return SendMessageResponse.build(
             client_message_id=message_data.client_message_id,
             user_message=message,

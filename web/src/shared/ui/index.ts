@@ -11,6 +11,7 @@ export { FieldError } from "./field-error";
 export { IconButton } from "./icon-button";
 export { Input } from "./input";
 export { Label } from "./label";
+export { LineChart } from "./line-chart";
 export { Logo, LogoMark } from "./logo/logo";
 export { ProgressBar } from "./progress-bar";
 export * from "./scroll-area";

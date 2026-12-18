@@ -11,6 +11,7 @@ import {
 import { chatScope } from "../../../features/attach-files";
 import { MessageAttachments } from "../../../features/download-attachment";
 import { useEditMessage } from "../../../features/edit-message";
+import { DataExplorerMessageCard } from "../../../features/open-data-explorer";
 import { useOpenedBoardStore } from "../../../features/open-research-board";
 import {
   MessageComposer,
@@ -19,6 +20,8 @@ import {
 } from "../../../features/send-message";
 import { getErrorMessage } from "../../../shared/api";
 import { Button } from "../../../shared/ui";
+import { DataExplorerPanel } from "./data-explorer-panel";
+
 type ChatThreadProps = {
   chatId: string;
 };
@@ -153,6 +156,8 @@ export function ChatThread({ chatId }: ChatThreadProps) {
               renderExtras={(item) =>
                 hasResearchBoard(item) ? (
                   <ResearchBoardMessageCard message={item} onOpen={openBoard} />
+                ) : item.payload?.decision.app_id === "data_explorer" ? (
+                  <DataExplorerMessageCard message={item} />
                 ) : null
               }
             />
@@ -173,6 +178,7 @@ export function ChatThread({ chatId }: ChatThreadProps) {
           disabled={busy}
         />
       </div>
+      <DataExplorerPanel chatId={chatId} />
     </div>
   );
 }

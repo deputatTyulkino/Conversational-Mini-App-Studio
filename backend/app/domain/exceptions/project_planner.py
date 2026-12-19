@@ -1,0 +1,16 @@
+from app.domain.exceptions.base import DomainValidationError, NotFoundError
+
+
+class InvalidPlanError(DomainValidationError):
+    code = "project_planner_invalid_plan"
+    default_message = "Некорректные данные плана"
+
+
+class DependencyCycleError(DomainValidationError):
+    code = "project_planner_dependency_cycle"
+    default_message = "В зависимостях задач есть цикл"
+
+
+class PlanTaskNotFoundError(NotFoundError):
+    code = "project_planner_task_not_found"
+    default_message = "Задача плана не найдена"

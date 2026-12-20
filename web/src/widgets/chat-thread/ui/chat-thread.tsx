@@ -1,4 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { PlannerCard } from "../../../features/manage-planner";
+import type { PlanRef } from "../../../entities/project-planner";
+import { PlannerPanel } from "./planner/planner-panel";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   MessageItem,
   TypingIndicator,
@@ -44,6 +47,7 @@ export function ChatThread({ chatId }: ChatThreadProps) {
     reset: resetEdit,
     isPending: editing,
   } = useEditMessage(chatId);
+  const [planner, setPlanner] = useState<PlanRef | null>(null);
   const openBoard = useOpenedBoardStore((state) => state.open);
   const scrollRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
@@ -158,6 +162,8 @@ export function ChatThread({ chatId }: ChatThreadProps) {
                   <ResearchBoardMessageCard message={item} onOpen={openBoard} />
                 ) : item.payload?.decision.app_id === "data_explorer" ? (
                   <DataExplorerMessageCard message={item} />
+                ) : item.payload?.decision.app_id === "project_planner" ? (
+                  <PlannerCard message={item} onOpen={setPlanner} />
                 ) : null
               }
             />
@@ -179,6 +185,7 @@ export function ChatThread({ chatId }: ChatThreadProps) {
         />
       </div>
       <DataExplorerPanel chatId={chatId} />
+      <PlannerPanel target={planner} onClose={() => setPlanner(null)} />
     </div>
   );
 }

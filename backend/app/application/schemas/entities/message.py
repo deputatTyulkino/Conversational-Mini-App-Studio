@@ -3,17 +3,19 @@ from datetime import datetime
 from typing import Annotated, Any, Self
 from uuid import UUID
 
-from app.application.schemas.common import InputSchema, ReadSchema
-from app.application.schemas.entities.attachment import AttachmentRead
-from app.application.schemas.entities.inspect import InspectPayload
-from app.application.schemas.tool_router.tool_router_schema import RoutePayload
-from app.domain.entities.message import MessageDomain, MessageRole
 from pydantic import (
     Field,
     StringConstraints,
     field_validator,
     model_validator,
 )
+
+from app.application.schemas.common import InputSchema, ReadSchema
+from app.application.schemas.entities.attachment import AttachmentRead
+from app.application.schemas.entities.inspect import InspectPayload
+from app.application.schemas.entities.project_planner import PlanResultRead
+from app.application.schemas.tool_router.tool_router_schema import RoutePayload
+from app.domain.entities.message import MessageDomain, MessageRole
 
 MessageContent = Annotated[
     str,
@@ -42,6 +44,10 @@ class MessageRead(ReadSchema):
     attachments: list[AttachmentRead] = Field(default_factory=list)
     inspect_payload: InspectPayload | None = None
 
+    planner_result: PlanResultRead | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
     @field_validator("payload", mode="before")
     @classmethod
     def _parse_payload(cls, value: Any) -> RoutePayload | None:
@@ -53,8 +59,11 @@ class MessageRead(ReadSchema):
 def to_message_read(
     message: MessageDomain, inspect_payload: InspectPayload | None = None
 ) -> MessageRead:
+    result = None
+    if message.payload and message.payload.get("type") == "project_planner_result":
+        result = PlanResultRead.model_validate(message.payload)
     return MessageRead.model_validate(message).model_copy(
-        update={"inspect_payload": inspect_payload}
+        update={"inspect_payload": inspect_payload, "planner_result": result}
     )
 
 

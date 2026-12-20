@@ -14,3 +14,8 @@ class DependencyCycleError(DomainValidationError):
 class PlanTaskNotFoundError(NotFoundError):
     code = "project_planner_task_not_found"
     default_message = "Задача плана не найдена"
+
+
+class PlanNotFoundError(NotFoundError):
+    code = "project_planner_not_found"
+    default_message = "План не найден"

@@ -9,6 +9,7 @@ from app.domain.interfaces.entities.chat import IChatRepo
 from app.domain.interfaces.entities.data_explorer import IDataExplorerRepo
 from app.domain.interfaces.entities.message import IMessageRepo
 from app.domain.interfaces.entities.project import IProjectRepo
+from app.domain.interfaces.entities.project_planner import IProjectPlannerRepo
 from app.domain.interfaces.entities.research_board.board import IResearchBoardRepo
 from app.domain.interfaces.entities.research_board.fragment import IResearchFragmentRepo
 from app.domain.interfaces.inspect.inspect_interface import IInspectRepo
@@ -17,6 +18,10 @@ logger = logging.getLogger(__name__)
 
 
 class IUnitOfWork(ABC):
+    @property
+    @abstractmethod
+    def project_planner(self) -> IProjectPlannerRepo: ...
+
     @property
     @abstractmethod
     def data_explorer(self) -> IDataExplorerRepo: ...

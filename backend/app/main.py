@@ -15,6 +15,7 @@ from app.presentation.routers.chat import router as chats_router
 from app.presentation.routers.data_explorer import router as data_explorer_router
 from app.presentation.routers.message import router as messages_router
 from app.presentation.routers.project import router as projects_router
+from app.presentation.routers.project_planner import router as planner_router
 from app.presentation.routers.research_board import router as board_router
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -57,6 +58,7 @@ register_error_handlers(app)
 api_router = APIRouter(prefix="/api")
 
 messages_router.include_router(board_router)
+messages_router.include_router(planner_router)
 messages_router.include_router(data_explorer_router)
 chats_router.include_router(messages_router)
 api_router.include_router(projects_router)

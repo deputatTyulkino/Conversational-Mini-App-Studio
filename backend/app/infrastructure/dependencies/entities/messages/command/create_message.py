@@ -12,6 +12,9 @@ from app.infrastructure.dependencies.app_launcher.data_explorer_launcher import 
 from app.infrastructure.dependencies.app_launcher.research_board_launcher import (
     get_research_board_launcher,
 )
+from app.infrastructure.dependencies.entities.project_planner import (
+    get_project_planner_launcher,
+)
 from app.infrastructure.dependencies.uow.uow_depends import get_uow
 from app.infrastructure.logging.logger import get_logger
 from fastapi import Depends, Request
@@ -23,7 +26,8 @@ def create_message_service(
     logger: Annotated[ILogger, Depends(get_logger)],
     app_launcher: Annotated[IAppLauncher, Depends(get_research_board_launcher)],
     data_explorer: Annotated[IAppLauncher, Depends(get_data_explorer_launcher)],
+    planner: Annotated[IAppLauncher, Depends(get_project_planner_launcher)],
 ) -> CreateMessageService:
     return CreateMessageService(
-        uow, logger, request.app.state.tool_router, app_launcher, data_explorer
+        uow, logger, request.app.state.tool_router, app_launcher, data_explorer, planner
     )

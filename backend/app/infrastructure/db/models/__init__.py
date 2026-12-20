@@ -4,6 +4,7 @@ from .chats import ChatORM
 from .data_explorer import DatasetORM
 from .inspect import InspectORM
 from .messages import MessageORM
+from .project_planner import PlannerPlanORM, PlannerTaskORM
 from .projects import ProjectORM
 from .research_board.board import ResearchBoardORM
 from .research_board.claim import ResearchClaimORM
@@ -18,6 +19,8 @@ __all__ = [
     "DatasetORM",
     "InspectORM",
     "MessageORM",
+    "PlannerPlanORM",
+    "PlannerTaskORM",
     "ProjectORM",
     "ResearchBoardORM",
     "ResearchClaimORM",

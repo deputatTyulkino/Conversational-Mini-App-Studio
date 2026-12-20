@@ -7,6 +7,7 @@ from app.domain.interfaces.entities.chat import IChatRepo
 from app.domain.interfaces.entities.data_explorer import IDataExplorerRepo
 from app.domain.interfaces.entities.message import IMessageRepo
 from app.domain.interfaces.entities.project import IProjectRepo
+from app.domain.interfaces.entities.project_planner import IProjectPlannerRepo
 from app.domain.interfaces.entities.research_board.board import IResearchBoardRepo
 from app.domain.interfaces.entities.research_board.fragment import IResearchFragmentRepo
 from app.domain.interfaces.inspect.inspect_interface import IInspectRepo
@@ -18,6 +19,7 @@ from app.infrastructure.repositories.entities.chat import ChatRepo
 from app.infrastructure.repositories.entities.data_explorer import DataExplorerRepo
 from app.infrastructure.repositories.entities.message import MessageRepo
 from app.infrastructure.repositories.entities.project import ProjectRepo
+from app.infrastructure.repositories.entities.project_planner import ProjectPlannerRepo
 from app.infrastructure.repositories.entities.research_board.board import (
     ResearchBoardRepo,
 )
@@ -35,6 +37,7 @@ class UnitOfWork(IUnitOfWork):
         logger: ILogger,
     ):
         self._data_explorer: IDataExplorerRepo | None = None
+        self._project_planner: IProjectPlannerRepo | None = None
         self.logger = logger
         self.session_factory = session_factory
         self.session: AsyncSession | None = None
@@ -52,6 +55,12 @@ class UnitOfWork(IUnitOfWork):
         if self._data_explorer is None:
             raise RuntimeError("Unit of Work не инициализирован")
         return self._data_explorer
+
+    @property
+    def project_planner(self) -> IProjectPlannerRepo:
+        if self._project_planner is None:
+            raise RuntimeError("Unit of Work не инициализирован")
+        return self._project_planner
 
     @property
     def message(self) -> IMessageRepo:
@@ -106,6 +115,7 @@ class UnitOfWork(IUnitOfWork):
             raise RuntimeError("UnitOfWork уже активен")
         self.session = self.session_factory()
         self._data_explorer = DataExplorerRepo(self.session, self.logger)
+        self._project_planner = ProjectPlannerRepo(self.session, self.logger)
         self._message = MessageRepo(self.session, self.logger)
         self._chat = ChatRepo(self.session, self.logger)
         self._project = ProjectRepo(self.session, self.logger)
@@ -136,6 +146,7 @@ class UnitOfWork(IUnitOfWork):
                 await self.session.close()
             self.session = None
             self._data_explorer = None
+            self._project_planner = None
             self._chat = None
             self._message = None
             self._project = None

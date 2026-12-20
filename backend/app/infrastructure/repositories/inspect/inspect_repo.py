@@ -125,3 +125,10 @@ class InspectRepo(IInspectRepo):
         )
         rows = (await self.session.execute(stmt)).scalars().all()
         return {row.instance_id: self._to_domain_model(row) for row in rows}
+
+    async def list_by_message_ids(
+        self, message_ids: Sequence[UUID]
+    ) -> dict[UUID, InspectDomain]:
+        stmt = select(InspectORM).where(InspectORM.message_id.in_(message_ids))
+        rows = (await self.session.scalars(stmt)).all()
+        return {row.message_id: self._to_domain_model(row) for row in rows}

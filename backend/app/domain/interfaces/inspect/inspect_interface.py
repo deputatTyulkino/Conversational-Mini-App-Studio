@@ -25,3 +25,8 @@ class IInspectRepo(ABC):
     async def list_by_instance_ids(
         self, instance_ids: Sequence[UUID]
     ) -> dict[UUID | None, InspectDomain]: ...
+
+    @abstractmethod
+    async def list_by_message_ids(
+        self, message_ids: Sequence[UUID]
+    ) -> dict[UUID, InspectDomain]: ...

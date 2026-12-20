@@ -8,13 +8,13 @@ from app.domain.entities.message import MessageDomain, MessageRole
 from app.domain.interfaces.uow.uow_interface import IUnitOfWork
 
 
-def _board_decision(message: MessageDomain) -> dict[str, Any] | None:
+def _mini_app_decision(message: MessageDomain) -> dict[str, Any] | None:
     if message.role is not MessageRole.ASSISTANT:
         return None
     decision = (message.payload or {}).get("decision") or {}
     if decision.get("status") != "matched":
         return None
-    if decision.get("app_id") != APP_IDS.RESEARCH_BOARD.value:
+    if decision.get("app_id") not in (APP_IDS.RESEARCH_BOARD, APP_IDS.PROJECT_PLANNER):
         return None
     return decision
 
@@ -22,24 +22,25 @@ def _board_decision(message: MessageDomain) -> dict[str, Any] | None:
 async def build_inspect_payloads(
     uow: IUnitOfWork, messages: Sequence[MessageDomain]
 ) -> dict[UUID, InspectPayload]:
-    decisions = {m.id: d for m in messages if (d := _board_decision(m))}
+    decisions = {m.id: d for m in messages if (d := _mini_app_decision(m))}
     if not decisions:
         return {}
-    boards = await uow.research_board.list_by_message_ids(list(decisions))
-    inspects = await uow.inspect.list_by_instance_ids(
-        [board.id for board in boards.values()]
-    )
+    inspects = await uow.inspect.list_by_message_ids(list(decisions))
 
     result: dict[UUID, InspectPayload] = {}
     for message_id, decision in decisions.items():
-        board = boards.get(message_id)
-        inspect = inspects.get(board.id) if board else None
-        if board is None or inspect is None:
+        inspect = inspects.get(message_id)
+        if (
+            inspect is None
+            or inspect.instance_id is None
+            or inspect.app_id != decision["app_id"]
+            or inspect.validation_ok is False
+        ):
             continue
         result[message_id] = InspectPayload(
             inspect_id=inspect.id,
             app_id=decision["app_id"],
             manifest_version=decision["manifest_version"],
-            instance_id=board.id,
+            instance_id=inspect.instance_id,
         )
     return result

@@ -32,14 +32,16 @@ class PlanResultRead(ReadSchema):
 
 
 class PlanRead(PlanResultRead):
+    is_frozen: bool = False
     tasks: tuple[PlanTaskDomain, ...]
 
     @classmethod
-    def from_plan(cls, plan: PlanDomain) -> "PlanRead":
+    def from_plan(cls, plan: PlanDomain, *, is_frozen: bool = False) -> "PlanRead":
         summary = plan.summarize()
         return cls(
             id=plan.id,
             tasks=plan.tasks,
+            is_frozen=is_frozen,
             summary=summary,
             conflict_count=summary.conflict_count,
         )

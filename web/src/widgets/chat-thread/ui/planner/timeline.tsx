@@ -80,12 +80,24 @@ export function Timeline({
   const shown = plan.tasks.map((task) =>
     drag?.task.id === task.id ? { ...task, interval: moved(drag) } : task,
   );
-  const byId = new Map(shown.map((t, i) => [t.id, { t, i }]));
+  const ticks = Array.from(
+    { length: Math.min(days, 4) },
+    (_, i) => first + Math.round((i * (days - 1)) / (Math.min(days, 4) - 1)),
+  );
   return (
-    <section aria-label="Шкала времени" className="rounded-lg border p-3">
-      <div className="flex justify-between gap-3 border-b pb-2 text-xs text-muted-foreground">
-        <span>{formatDay(isoDay(first))}</span>
-        <span>{formatDay(isoDay(last))}</span>
+    <section
+      aria-label="Шкала времени"
+      className="rounded-xl border bg-card p-3"
+    >
+      <div className="grid grid-cols-[32%_1fr] items-end border-b pb-2 text-xs text-muted-foreground">
+        <span>Задача</span>
+        <div className="flex justify-between gap-1">
+          {ticks.map((day) => (
+            <span key={day}>
+              {isoDay(day).slice(5).split("-").reverse().join(".")}
+            </span>
+          ))}
+        </div>
       </div>
       {!shown.length && (
         <p className="py-8 text-center text-sm text-muted-foreground">
@@ -93,7 +105,6 @@ export function Timeline({
         </p>
       )}
       <div
-        ref={track}
         className="relative"
         onPointerCancel={() => setDrag(null)}
         onPointerMove={(e) => {
@@ -111,82 +122,56 @@ export function Timeline({
             onMove({ ...drag.task, interval });
         }}
       >
-        {shown.length > 0 && (
-          <svg
-            aria-hidden
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            viewBox={`0 0 100 ${shown.length * 76}`}
-            preserveAspectRatio="none"
-          >
-            {shown.flatMap((t, i) =>
-              t.predecessor_ids.map((id) => {
-                const p = byId.get(id);
-                if (!p) return null;
-                const from = x(p.t.interval.end) + 100 / days,
-                  to = x(t.interval.start),
-                  a = p.i * 76 + 51,
-                  b = i * 76 + 51;
-                return (
-                  <path
-                    key={id + t.id}
-                    d={`M${from} ${a} V${(a + b) / 2} H${to} V${b}`}
-                    fill="none"
-                    stroke={
-                      p.t.interval.end >= t.interval.start
-                        ? "var(--destructive)"
-                        : "var(--muted-foreground)"
-                    }
-                    vectorEffect="non-scaling-stroke"
-                    strokeDasharray="3 2"
-                  />
-                );
-              }),
-            )}
-          </svg>
-        )}
-        {shown.map((task) => {
+        {shown.map((task, index) => {
           const conflict = plan.summary.conflicts.some(
             (c) => c.task_id === task.id,
           );
           return (
             <div
               key={task.id}
-              className="relative h-[76px] border-b last:border-b-0"
+              className="grid grid-cols-[32%_1fr] items-center border-b py-2 last:border-b-0"
             >
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => onEdit(task)}
-                className="block max-w-full truncate py-1 text-left text-sm font-medium underline-offset-2 hover:underline"
-              >
-                {task.content}
-              </button>
-              <span className="block text-xs text-muted-foreground">
-                {formatDay(task.interval.start)} —{" "}
-                {formatDay(task.interval.end)}
-              </span>
+              <div className="min-w-0 pr-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onEdit(task)}
+                  className="block max-w-full truncate py-1 text-left text-sm font-medium underline-offset-2 hover:underline"
+                >
+                  {task.content}
+                </button>
+                <span className="block text-xs text-muted-foreground">
+                  {formatDay(task.interval.start)} —{" "}
+                  {formatDay(task.interval.end)}
+                </span>
+              </div>
               <div
-                title={task.content}
-                className={`absolute top-[45px] flex h-4 min-w-1 touch-none select-none items-center justify-between rounded cursor-grab ${conflict ? "bg-destructive" : "bg-[var(--app-planner-fg)]"}`}
-                style={{
-                  left: x(task.interval.start) + "%",
-                  width:
-                    ((dayNumber(task.interval.end) -
-                      dayNumber(task.interval.start) +
-                      1) /
-                      days) *
-                      100 +
-                    "%",
-                }}
-                onPointerDown={(e) => begin(e, task, "move")}
+                ref={index === 0 ? track : undefined}
+                className="relative h-8 rounded bg-muted/30"
               >
-                {(["start", "end"] as const).map((edge) => (
-                  <div
-                    key={edge}
-                    className="h-full w-2 max-w-[25%] cursor-ew-resize rounded border-x border-background/50"
-                    onPointerDown={(e) => begin(e, task, edge)}
-                  />
-                ))}
+                <div
+                  title={task.content}
+                  className={`absolute top-0 flex h-full min-w-1 touch-none select-none items-center justify-between rounded cursor-grab before:pointer-events-none before:absolute before:inset-x-0 before:top-3 before:h-2 before:rounded-full ${conflict ? "before:bg-destructive" : "before:bg-foreground/65"}`}
+                  style={{
+                    left: x(task.interval.start) + "%",
+                    width:
+                      ((dayNumber(task.interval.end) -
+                        dayNumber(task.interval.start) +
+                        1) /
+                        days) *
+                        100 +
+                      "%",
+                  }}
+                  onPointerDown={(e) => begin(e, task, "move")}
+                >
+                  {(["start", "end"] as const).map((edge) => (
+                    <div
+                      key={edge}
+                      className="h-full w-2 max-w-[25%] cursor-ew-resize relative"
+                      onPointerDown={(e) => begin(e, task, edge)}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
           );

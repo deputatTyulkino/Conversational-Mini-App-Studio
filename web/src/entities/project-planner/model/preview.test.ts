@@ -4,6 +4,7 @@ import type { Plan, PlanTask } from "./types";
 const interval = { start: "2028-02-28", end: "2028-03-02" };
 const empty: Plan = {
   id: "p",
+  is_frozen: false,
   tasks: [],
   conflict_count: 0,
   summary: {

@@ -1,3 +1,4 @@
+import { openDatasetFromMessage } from "../../../entities/data-explorer";
 import { noop, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { attachmentApi, type Attachment } from "../../../entities/attachment";
@@ -52,6 +53,7 @@ export function useStartChat(projectId: string | null) {
     onSuccess: ({ chatId, result }, variables) => {
       applyExchangeToCache(queryClient, chatId, result);
       openBoardFromMessage(queryClient, result.assistant_message);
+      openDatasetFromMessage(result.assistant_message);
       void invalidateLists();
       if (draft?.clientMessageId === variables.clientMessageId) clear();
     },

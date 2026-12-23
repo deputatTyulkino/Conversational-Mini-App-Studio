@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { StrictMode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -10,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import {
+  openDatasetFromMessage,
   dataExplorerApi,
   type DatasetRead,
 } from "../../../entities/data-explorer";
@@ -115,6 +117,30 @@ it("opens from the chat, previews the chart and filters, and restores the confir
   );
   const table = () => within(panel.getByRole("table", { name: "Данные CSV" }));
   expect(table().getByText("0")).toBeDefined();
+  const viewport = panel.getByRole("region", {
+    name: "Область прокрутки таблицы",
+  });
+  expect(within(viewport).getByRole("table")).toBeDefined();
+  expect(
+    within(viewport).queryByRole("button", { name: "Вернуться в чат" }),
+  ).toBeNull();
+  fireEvent.change(panel.getByLabelText("Показатель"), {
+    target: { value: "Сумма" },
+  });
+  fireEvent.change(panel.getByLabelText("Группировка"), {
+    target: { value: "Регион" },
+  });
+  fireEvent.change(panel.getByRole("slider", { name: /Скидка/ }), {
+    target: { value: "10" },
+  });
+  expect(table().getByText("2.7")).toBeDefined();
+  fireEvent.change(panel.getByLabelText("Группировка"), {
+    target: { value: "" },
+  });
+  fireEvent.change(panel.getByLabelText("Показатель"), {
+    target: { value: "" },
+  });
+  fireEvent.click(panel.getByText("Фильтры и оси графика"));
   fireEvent.change(panel.getByRole("combobox", { name: "Ось Y" }), {
     target: { value: "Сумма" },
   });
@@ -128,4 +154,33 @@ it("opens from the chat, previews the chart and filters, and restores the confir
   await act(async () => rejectFilter(new Error("failed")));
   expect(await panel.findByRole("alert")).toBeDefined();
   expect(table().getByText("Юг")).toBeDefined();
+});
+
+it("opens a newly routed dataset on chat mount while its CSV is still processing", async () => {
+  vi.spyOn(dataExplorerApi, "getDataset").mockResolvedValue({
+    status: "started",
+    columns: [],
+    view: null,
+    error: null,
+    number_bounds: null,
+    text_options: null,
+  });
+  openDatasetFromMessage({
+    id: "assistant",
+    chat_id: "chat",
+    role: "assistant",
+    payload: { decision: { status: "matched", app_id: "data_explorer" } },
+    inspect_payload: { app_id: "data_explorer", instance_id: "dataset" },
+  });
+  render(
+    <StrictMode>
+      <QueryClientProvider client={new QueryClient()}>
+        <ChatThread chatId="chat" />
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+  await act(async () => {});
+  expect(
+    await screen.findByRole("dialog", { name: "Data Explorer" }),
+  ).toBeDefined();
 });

@@ -12,6 +12,9 @@ from app.domain.logging.i_logger import ILogger
 
 ASSISTANT_REPLIES = {
     RouteStatus.MATCHED: "Откройте и работайте в подходящем приложении",
+    RouteStatus.CONFIRMATION_REQUIRED: (
+        "Похоже, для этой задачи подойдёт {app_name}. Уточните, что вы хотите сделать в приложении."
+    ),
     RouteStatus.AMBIGUOUS: "Уточните, с каким приложением хотите работать",
     RouteStatus.NONE: "Не удалось подобрать приложение",
 }
@@ -38,7 +41,11 @@ def build_assistant_reply(
         )
     message = chat.add_message(
         role=MessageRole.ASSISTANT,
-        content=ASSISTANT_REPLIES[decision.status],
+        content=ASSISTANT_REPLIES[decision.status].format(
+            app_name=decision.app_id.replace("_", " ").title()
+            if decision.app_id
+            else ""
+        ),
         payload=RoutePayload(decision=decision).model_dump(mode="json"),
     )
     return message, decision

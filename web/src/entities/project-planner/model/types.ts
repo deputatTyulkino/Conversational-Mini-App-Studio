@@ -19,6 +19,7 @@ export interface PlanConflict {
   predecessor_id: string | null;
 }
 export interface Plan {
+  is_frozen: boolean;
   id: string;
   tasks: PlanTask[];
   conflict_count: number;

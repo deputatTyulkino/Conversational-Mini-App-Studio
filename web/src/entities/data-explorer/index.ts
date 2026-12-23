@@ -8,3 +8,8 @@ export type {
   DatasetRef,
   DatasetViewRequest,
 } from "./model/types";
+export {
+  datasetRefFromMessage,
+  openDatasetFromMessage,
+  useOpenedDatasetStore,
+} from "./model/opened-dataset-store";

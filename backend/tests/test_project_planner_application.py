@@ -15,7 +15,7 @@ from app.application.services.project_planner.command.submit_plan import (
     SubmitPlanResult,
 )
 from app.domain.entities.inspect import InspectStatus
-from app.domain.exceptions.project_planner import PlanNotFoundError
+from app.domain.exceptions.project_planner import PlanFrozenError, PlanNotFoundError
 from app.domain.interfaces.app_launcher.app_launcher_dto import LaunchContext
 from app.domain.value_objects.date_interval import DateInterval
 
@@ -36,6 +36,7 @@ async def test_planner_transactions_and_result():
     assert inspect.status == InspectStatus.COMPLETED
     period = DateInterval(date(2028, 1, 1), date(2028, 1, 8))
     uow.project_planner.get_plan.return_value = plan.set_interval(period)
+    uow.inspect.get_by_message.return_value = inspect
     data = AddPlanTask(content="Тест", interval=period)
     add = AddPlanTaskService(uow, logger)
     with pytest.raises(PlanNotFoundError):
@@ -50,6 +51,13 @@ async def test_planner_transactions_and_result():
     )
     uow.inspect.get_by_message.return_value = inspect
     result = await SubmitPlanResult(uow, logger)(plan.chat_id, plan.message_id, plan.id)
-    assert "Конфликтов: 0" in result.content
+    assert "Конфликтов: 0" in result.assistant_message.content
+    assert result.user_message.content == "Вернуть в чат"
+    assert result.user_message.created_at < result.assistant_message.created_at
+    with pytest.raises(PlanFrozenError):
+        await add(plan.chat_id, plan.message_id, plan.id, data)
+    with pytest.raises(PlanFrozenError):
+        await SubmitPlanResult(uow, logger)(plan.chat_id, plan.message_id, plan.id)
+    assert uow.message.add.await_count == 2
     assert uow.message.add.await_args.args[0].payload["summary"]["remaining_days"] == 0
     assert uow.commit.await_count == 2

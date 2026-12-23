@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DatasetRef } from "../../../entities/data-explorer";
 import {
   DatasetControls,
@@ -8,6 +8,8 @@ import { useOpenedDatasetStore } from "../../../features/open-data-explorer";
 import {
   Alert,
   AlertDescription,
+  Button,
+  SheetClose,
   LineChart,
   Sheet,
   SheetContent,
@@ -17,8 +19,16 @@ import {
 } from "../../../shared/ui";
 import { DatasetTable } from "./dataset-table";
 
+const fmt = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+const selectClass =
+  "mt-1 block max-w-full rounded-lg border bg-background px-2 py-1";
+
 function PanelBody({ target }: { target: DatasetRef }) {
   const { data, settings, apply, error, isPending } = useDatasetView(target);
+  const [tab, setTab] = useState("Таблица");
+  const [group, setGroup] = useState("");
+  const [metric, setMetric] = useState("");
+  const [discount, setDiscount] = useState(0);
   const problem = error ?? data?.error;
   if (!data?.view) {
     if (problem || (data && data.status !== "started"))
@@ -31,6 +41,48 @@ function PanelBody({ target }: { target: DatasetRef }) {
       );
     return <p role="status">Загружаем таблицу…</p>;
   }
+  const rows = data.view.rows;
+  const metricIndex = data.columns.findIndex((c) => c.name === metric);
+  const groupIndex = data.columns.findIndex((c) => c.name === group);
+  const groups = new Map<string, { count: number; sum: number }>();
+  const factor = metric ? 1 - discount / 100 : 1;
+  let total = 0;
+  for (const row of rows) {
+    const key = group ? String(row[groupIndex] ?? "—") : "Все строки";
+    const value = row[metricIndex];
+    const amount = metric ? (typeof value === "number" ? value : 0) : 1;
+    const entry = groups.get(key) ?? { count: 0, sum: 0 };
+    entry.count++;
+    entry.sum += amount;
+    total += amount;
+    groups.set(key, entry);
+  }
+  const scenario = {
+    name: `При скидке ${discount}%, ${metric}`,
+    kind: "number" as const,
+  };
+  const columns = group
+    ? [
+        { name: group, kind: "text" as const },
+        { name: "Строк", kind: "number" as const },
+        ...(metric
+          ? [{ name: `Сумма · ${metric}`, kind: "number" as const }, scenario]
+          : []),
+      ]
+    : [...data.columns, ...(metric ? [scenario] : [])];
+  const rounded = (n: number) => Number((n * factor).toFixed(2));
+  const displayRows = group
+    ? Array.from(groups, ([label, entry]) => [
+        label,
+        entry.count,
+        ...(metric ? [entry.sum, rounded(entry.sum)] : []),
+      ])
+    : metric
+      ? rows.map((row) => {
+          const value = row[metricIndex];
+          return [...row, typeof value === "number" ? rounded(value) : null];
+        })
+      : rows;
   return (
     <>
       {problem && (
@@ -38,28 +90,148 @@ function PanelBody({ target }: { target: DatasetRef }) {
           <AlertDescription>{problem}</AlertDescription>
         </Alert>
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)]">
-        <DatasetControls data={data} settings={settings} onChange={apply} />
-        <div className="min-w-0 space-y-5">
-          <p role="status" className="text-sm text-muted-foreground">
-            {isPending
-              ? "Обновляем представление…"
-              : `Строк: ${data.view.rows.length}`}
-          </p>
-          {settings.chart && (
-            <LineChart
-              points={data.view.points}
-              xLabel={settings.chart.x}
-              yLabel={settings.chart.y}
+      <div
+        className="flex flex-wrap gap-1"
+        role="group"
+        aria-label="Представление данных"
+      >
+        {["Таблица", "Дашборд", "Инспектор"].map((name) => (
+          <Button
+            key={name}
+            size="sm"
+            variant={tab === name ? "secondary" : "ghost"}
+            aria-pressed={tab === name}
+            onClick={() => setTab(name)}
+          >
+            {name}
+          </Button>
+        ))}
+      </div>
+      <div className="grid grid-cols-3 gap-3 border-b pb-3 tabular-nums">
+        <p role="status">
+          <span className="block text-xs text-muted-foreground">Выборка</span>
+          <strong>{isPending ? "Обновляем…" : `Строк: ${rows.length}`}</strong>
+        </p>
+        <p>
+          <span className="block text-xs text-muted-foreground">
+            {metric || "Столбцы"}
+          </span>
+          <strong>{metric ? fmt.format(total) : data.columns.length}</strong>
+        </p>
+        <p>
+          <span className="block text-xs text-muted-foreground">
+            {metric ? `При скидке ${discount}%` : "Фильтры"}
+          </span>
+          <strong>
+            {metric
+              ? fmt.format(total * factor)
+              : (settings.filters?.length ?? 0)}
+          </strong>
+        </p>
+      </div>
+      {tab === "Инспектор" ? (
+        <dl className="min-h-0 overflow-auto overscroll-contain rounded-xl border bg-card p-4">
+          <dt className="text-muted-foreground">Столбцы CSV</dt>
+          {data.columns.map((c) => (
+            <dd key={c.name}>
+              {c.name} · {c.kind === "number" ? "число" : "текст"}
+            </dd>
+          ))}
+          <dt className="mt-4 text-muted-foreground">Активные фильтры</dt>
+          <dd>{settings.filters?.map((f) => f.column).join(", ") || "Нет"}</dd>
+        </dl>
+      ) : (
+        <>
+          <div className="max-h-[36%] shrink-0 space-y-3 overflow-auto overscroll-contain rounded-xl border bg-card p-3">
+            <div className="flex flex-wrap gap-4">
+              <label>
+                Группировка
+                <select
+                  className={selectClass}
+                  value={group}
+                  onChange={(e) => setGroup(e.target.value)}
+                >
+                  <option value="">Исходные строки</option>
+                  {data.columns.map((c) => (
+                    <option key={c.name}>{c.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Показатель
+                <select
+                  className={selectClass}
+                  value={metric}
+                  onChange={(e) => setMetric(e.target.value)}
+                >
+                  <option value="">Количество строк</option>
+                  {data.columns
+                    .filter((c) => c.kind === "number")
+                    .map((c) => (
+                      <option key={c.name}>{c.name}</option>
+                    ))}
+                </select>
+              </label>
+              {metric && (
+                <label>
+                  Скидка · {discount}%
+                  <input
+                    className="block w-full accent-primary"
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={discount}
+                    onChange={(e) => setDiscount(Number(e.target.value))}
+                  />
+                </label>
+              )}
+            </div>
+            <details>
+              <summary className="cursor-pointer text-muted-foreground">
+                Фильтры и оси графика
+              </summary>
+              <DatasetControls
+                data={data}
+                settings={settings}
+                onChange={apply}
+              />
+            </details>
+          </div>
+          {tab === "Дашборд" || settings.chart ? (
+            <div
+              className={
+                tab === "Дашборд"
+                  ? "min-h-0 overflow-auto rounded-xl border bg-card p-3"
+                  : "max-h-[22%] overflow-auto rounded-xl border bg-card p-2"
+              }
+            >
+              <LineChart
+                points={
+                  settings.chart
+                    ? data.view.points
+                    : Array.from(
+                        groups,
+                        ([label, value]) =>
+                          [label, value.sum * factor] as [string, number],
+                      )
+                }
+                xLabel={settings.chart?.x ?? (group || "Выборка")}
+                yLabel={settings.chart?.y ?? (metric || "Количество строк")}
+              />
+            </div>
+          ) : null}
+          {tab === "Таблица" && (
+            <DatasetTable
+              key={JSON.stringify([settings.filters, group, metric])}
+              columns={columns}
+              rows={displayRows}
             />
           )}
-          <DatasetTable
-            key={JSON.stringify(settings.filters)}
-            columns={data.columns}
-            rows={data.view.rows}
-          />
-        </div>
-      </div>
+        </>
+      )}
+      <footer className="-mx-4 -mb-4 mt-auto flex shrink-0 justify-end border-t bg-background p-3">
+        <SheetClose render={<Button size="sm" />}>Вернуться в чат</SheetClose>
+      </footer>
     </>
   );
 }
@@ -67,12 +239,21 @@ function PanelBody({ target }: { target: DatasetRef }) {
 export function DataExplorerPanel({ chatId }: { chatId: string }) {
   const target = useOpenedDatasetStore((state) => state.ref);
   const close = useOpenedDatasetStore((state) => state.close);
-  useEffect(
-    () => () => {
-      if (useOpenedDatasetStore.getState().ref?.chatId === chatId) close();
-    },
-    [chatId, close],
-  );
+  const mountedChat = useRef<string | null>(null);
+  useEffect(() => {
+    mountedChat.current = chatId;
+    return () => {
+      mountedChat.current = null;
+      // StrictMode immediately mounts the same chat again during effect replay.
+      queueMicrotask(() => {
+        if (
+          mountedChat.current !== chatId &&
+          useOpenedDatasetStore.getState().ref?.chatId === chatId
+        )
+          close();
+      });
+    };
+  }, [chatId, close]);
   const open = target?.chatId === chatId;
   return (
     <Sheet
@@ -91,7 +272,7 @@ export function DataExplorerPanel({ chatId }: { chatId: string }) {
             Просмотр таблицы CSV с фильтрами и графиком
           </SheetDescription>
         </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4">
           {open && <PanelBody key={target.datasetId} target={target} />}
         </div>
       </SheetContent>

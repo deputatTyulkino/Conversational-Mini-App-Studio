@@ -1,7 +1,9 @@
 from typing import Annotated
 from uuid import UUID
 
-from app.application.schemas.entities.message import MessageRead
+from fastapi import APIRouter, Depends, status
+
+from app.application.schemas.entities.message import SendMessageResponse
 from app.application.schemas.entities.project_planner import (
     AddPlanTask,
     PlanRead,
@@ -25,7 +27,6 @@ from app.infrastructure.dependencies.entities.project_planner import (
     get_update_plan_task,
 )
 from app.presentation.api.schemas.responses import SuccessResponse
-from fastapi import APIRouter, Depends, status
 
 router = APIRouter(prefix="/{message_id}/project-planner/{plan_id}")
 
@@ -105,7 +106,7 @@ async def update_plan_task_endpoint(
 @router.post(
     "/result",
     name="submit_result",
-    response_model=SuccessResponse[MessageRead],
+    response_model=SuccessResponse[SendMessageResponse],
     status_code=status.HTTP_201_CREATED,
     tags=["project-planner"],
 )

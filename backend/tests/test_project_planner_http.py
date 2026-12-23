@@ -85,7 +85,12 @@ async def test_planner_http_lifecycle(monkeypatch):
             assert move.json()["data"]["summary"]["remaining_days"] == -3
             submitted = await client.post(path + "/result")
             assert submitted.status_code == 201, submitted.text
-            result = submitted.json()["data"]["planner_result"]
+            exchange_result = submitted.json()["data"]
+            result = exchange_result["assistant_message"]["planner_result"]
+            assert exchange_result["user_message"]["content"] == "Вернуть в чат"
+            assert (await client.get(path)).json()["data"]["is_frozen"]
+            assert (await client.post(path + "/result")).status_code == 409
+            assert (await add("C")).status_code == 409
             assert result["conflict_count"] == 1
             history = (await client.get(messages)).json()["data"]["items"]
             assert (
@@ -95,9 +100,11 @@ async def test_planner_http_lifecycle(monkeypatch):
                 == plan
             )
             assert (
-                next(m for m in history if m["id"] == submitted.json()["data"]["id"])[
-                    "planner_result"
-                ]
+                next(
+                    m
+                    for m in history
+                    if m["id"] == exchange_result["assistant_message"]["id"]
+                )["planner_result"]
                 == result
             )
             assert (

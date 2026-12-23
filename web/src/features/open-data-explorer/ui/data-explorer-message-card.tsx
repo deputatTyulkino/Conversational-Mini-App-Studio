@@ -1,23 +1,18 @@
-import { useDataExplorer } from "../../../entities/data-explorer";
+import {
+  useDataExplorer,
+  datasetRefFromMessage,
+  useOpenedDatasetStore,
+} from "../../../entities/data-explorer";
 import type { Message } from "../../../entities/message";
 import { Button, Card, CardContent, CardFooter } from "../../../shared/ui";
-import { useOpenedDatasetStore } from "../model/opened-dataset-store";
 
 export function DataExplorerMessageCard({ message }: { message: Message }) {
   const route = message.payload?.decision;
-  const inspect = message.inspect_payload;
   const matched =
     message.role === "assistant" &&
     route?.status === "matched" &&
     route.app_id === "data_explorer";
-  const ref =
-    matched && inspect?.app_id === "data_explorer"
-      ? {
-          chatId: message.chat_id,
-          messageId: message.id,
-          datasetId: inspect.instance_id,
-        }
-      : null;
+  const ref = datasetRefFromMessage(message);
   const query = useDataExplorer(ref);
   const open = useOpenedDatasetStore((state) => state.open);
   if (!matched) return null;

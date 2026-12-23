@@ -10,4 +10,4 @@ class GetPlan(BasePlannerService):
     ) -> PlanRead:
         async with self.uow:
             plan = await self.get_plan(chat_id, message_id, plan_id)
-        return PlanRead.from_plan(plan)
+            return PlanRead.from_plan(plan, is_frozen=await self.is_frozen(plan))

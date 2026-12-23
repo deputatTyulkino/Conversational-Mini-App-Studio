@@ -1,4 +1,8 @@
-from app.domain.exceptions.base import DomainValidationError, NotFoundError
+from app.domain.exceptions.base import (
+    ConflictError,
+    DomainValidationError,
+    NotFoundError,
+)
 
 
 class InvalidPlanError(DomainValidationError):
@@ -19,3 +23,8 @@ class PlanTaskNotFoundError(NotFoundError):
 class PlanNotFoundError(NotFoundError):
     code = "project_planner_not_found"
     default_message = "План не найден"
+
+
+class PlanFrozenError(ConflictError):
+    code = "project_planner_frozen"
+    default_message = "План уже возвращён в чат и доступен только для чтения"

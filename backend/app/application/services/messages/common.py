@@ -14,7 +14,11 @@ def _mini_app_decision(message: MessageDomain) -> dict[str, Any] | None:
     decision = (message.payload or {}).get("decision") or {}
     if decision.get("status") != "matched":
         return None
-    if decision.get("app_id") not in (APP_IDS.RESEARCH_BOARD, APP_IDS.PROJECT_PLANNER):
+    if decision.get("app_id") not in (
+        APP_IDS.RESEARCH_BOARD,
+        APP_IDS.PROJECT_PLANNER,
+        APP_IDS.DATA_EXPLORER,
+    ):
         return None
     return decision
 

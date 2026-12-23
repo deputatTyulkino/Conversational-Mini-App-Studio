@@ -15,7 +15,7 @@ class SetPlanDatesService(BasePlannerService):
         self, chat_id: UUID, message_id: UUID, plan_id: UUID, data: SetPlanDates
     ) -> PlanRead:
         async with self.uow:
-            plan = await self.get_plan(chat_id, message_id, plan_id, for_update=True)
+            plan = await self.get_editable_plan(chat_id, message_id, plan_id)
             updated = plan.set_interval(data.interval)
             await self.save_plan(updated)
         return PlanRead.from_plan(updated)
@@ -26,7 +26,7 @@ class AddPlanTaskService(BasePlannerService):
         self, chat_id: UUID, message_id: UUID, plan_id: UUID, data: AddPlanTask
     ) -> PlanRead:
         async with self.uow:
-            plan = await self.get_plan(chat_id, message_id, plan_id, for_update=True)
+            plan = await self.get_editable_plan(chat_id, message_id, plan_id)
             updated = plan.add_task(data.content, data.interval, data.predecessor_ids)
             await self.save_plan(updated)
         return PlanRead.from_plan(updated)
@@ -42,7 +42,7 @@ class UpdatePlanTaskService(BasePlannerService):
         data: UpdatePlanTask,
     ) -> PlanRead:
         async with self.uow:
-            plan = await self.get_plan(chat_id, message_id, plan_id, for_update=True)
+            plan = await self.get_editable_plan(chat_id, message_id, plan_id)
             updated = plan.update_task(
                 PlanTaskDomain(
                     task_id, data.content, data.interval, data.predecessor_ids

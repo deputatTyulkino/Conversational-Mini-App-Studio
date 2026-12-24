@@ -11,6 +11,7 @@ from app.domain.entities.inspect import InspectDomain, InspectStatus, RouteMetho
 from app.infrastructure.dependencies.entities.data_explorer import (
     get_data_explorer_query,
 )
+from app.infrastructure.dependencies.uow.uow_depends import get_uow
 from app.main import app
 from httpx import ASGITransport, AsyncClient
 
@@ -29,6 +30,10 @@ async def test_poll_filter_and_scope_data_explorer(monkeypatch):
     )
     uow = MagicMock()
     uow.__aenter__.return_value = uow
+    uow.message = AsyncMock()
+    uow.chat = AsyncMock()
+    uow.commit = AsyncMock()
+    monkeypatch.setitem(app.dependency_overrides, get_uow, lambda: uow)
     uow.inspect = AsyncMock()
     uow.inspect.list_by_instance_ids.return_value = {dataset_id: run}
     uow.data_explorer = AsyncMock()
@@ -60,6 +65,13 @@ async def test_poll_filter_and_scope_data_explorer(monkeypatch):
         )
         assert filtered.status_code == 200
         assert filtered.json()["data"]["view"] == {"rows": [[2]], "points": [[2, 2]]}
+        submitted = await client.post(
+            path + "/result", json={"metric": "sales", "discount": 10}
+        )
+        assert submitted.status_code == 201, submitted.text
+        exchange = submitted.json()["data"]
+        assert exchange["user_message"]["role"] == "user"
+        assert exchange["assistant_message"]["dataset_result"]["adjusted"] == 2.7
         for parent_id in (message_id, chat_id):
             missing = await client.get(path.replace(str(parent_id), str(uuid4())))
             assert missing.status_code == 404

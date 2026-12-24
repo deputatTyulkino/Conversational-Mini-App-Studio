@@ -42,6 +42,7 @@ export type Message = {
   payload: MessagePayload | null;
   created_at: string;
   attachments: Attachment[];
+  dataset_result?: import("../../data-explorer").DatasetResult;
   client_state?: ClientMessageState;
   inspect_payload?: InspectPayload | null;
 };

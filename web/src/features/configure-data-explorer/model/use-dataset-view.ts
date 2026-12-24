@@ -64,7 +64,20 @@ export function useDatasetView(ref: DatasetRef) {
       },
     });
   }
-  const selection = state.pending ?? state.confirmed;
+  const initial = ref.scenario;
+  const initialSettings = {
+    filters: initial?.filters ?? [],
+    chart: initial?.chart ?? null,
+  };
+  const selection =
+    state.pending ??
+    state.confirmed ??
+    (initial && base.data?.view
+      ? {
+          settings: initialSettings,
+          data: previewView(base.data, initialSettings),
+        }
+      : undefined);
   return {
     data: selection?.data ?? base.data,
     source: base.data,

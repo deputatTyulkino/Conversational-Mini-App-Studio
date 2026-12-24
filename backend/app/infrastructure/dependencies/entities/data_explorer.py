@@ -1,10 +1,16 @@
 from typing import Annotated
 
+from fastapi import Depends
+from taskiq import TaskiqDepends
+
 from app.application.services.data_explorer.command.fail_data_explorer import (
     FailDataExplorer,
 )
 from app.application.services.data_explorer.command.process_data_explorer import (
     ProcessDataExplorer,
+)
+from app.application.services.data_explorer.command.submit_result import (
+    SubmitDatasetResult,
 )
 from app.application.services.data_explorer.queries.get_data_explorer import (
     GetDataExplorer,
@@ -17,8 +23,6 @@ from app.infrastructure.adapters.csv_reader import CsvReader
 from app.infrastructure.dependencies.storage.file_storage import get_tasks_file_storage
 from app.infrastructure.dependencies.uow.uow_depends import get_tasks_uow, get_uow
 from app.infrastructure.logging.logger import get_logger
-from fastapi import Depends
-from taskiq import TaskiqDepends
 
 
 def get_csv_reader() -> ICsvReader:
@@ -41,3 +45,10 @@ def get_data_explorer_query(
     logger: Annotated[ILogger, Depends(get_logger)],
 ) -> GetDataExplorer:
     return GetDataExplorer(uow, logger)
+
+
+def get_submit_dataset_result(
+    query: Annotated[GetDataExplorer, Depends(get_data_explorer_query)],
+    uow: Annotated[IUnitOfWork, Depends(get_uow)],
+) -> SubmitDatasetResult:
+    return SubmitDatasetResult(query, uow)

@@ -204,3 +204,68 @@ def test_data_explorer_view_request_from_json():
         DataExplorerViewRequest.model_validate(
             {"filters": [{"column": "sales", "minimum": 3, "maximum": 2}]}
         )
+
+
+@pytest.mark.asyncio
+async def test_submit_and_continue_dataset_snapshot(launch):
+    from app.application.schemas.entities.data_explorer import DatasetScenario
+    from app.application.services.data_explorer.command.submit_result import (
+        SubmitDatasetResult,
+    )
+    from app.application.services.messages.dataset_followup import dataset_followup
+    from app.domain.entities.message import MessageDomain
+
+    ctx, uow = launch
+    table = Table(
+        (Column("Регион", ColumnType.TEXT), Column("Выручка", ColumnType.NUMBER)),
+        (("Урал", 100), ("Урал", 200), ("Юг", 50)),
+    )
+    uow.inspect.list_by_instance_ids.return_value = {
+        ctx.instance_id: SimpleNamespace(
+            id=uuid4(),
+            chat_id=ctx.chat_id,
+            message_id=ctx.assistant_message_id,
+            app_id="data_explorer",
+            status=InspectStatus.COMPLETED,
+        )
+    }
+    uow.data_explorer.get_dataset.return_value = SimpleNamespace(table=table)
+    uow.message = AsyncMock()
+    uow.chat = AsyncMock()
+    scenario = DatasetScenario.model_validate(
+        {
+            "filters": [{"column": "Регион", "values": ["Урал"]}],
+            "metric": "Выручка",
+            "group": "Регион",
+            "discount": 10,
+        }
+    )
+    service = SubmitDatasetResult(GetDataExplorer(uow, Mock()), uow)
+    exchange = await service(
+        ctx.chat_id, ctx.assistant_message_id, ctx.instance_id, scenario
+    )
+    result = exchange.assistant_message.dataset_result
+    assert exchange.user_message.role == MessageRole.USER
+    assert result and (result.rows, result.total, result.adjusted, result.groups) == (
+        2,
+        300,
+        270,
+        {"Урал": 300},
+    )
+    assistant = uow.message.add.await_args.args[0]
+    uow.message.list_by_chat.return_value = [assistant]
+    chat = Mock()
+    chat.id = ctx.chat_id
+    chat.add_message.side_effect = lambda **kw: MessageDomain.create(
+        chat_id=ctx.chat_id, **kw
+    )
+    follow = await dataset_followup(
+        chat,
+        MessageDomain.create(
+            chat_id=ctx.chat_id, role=MessageRole.USER, content="А при 5%?"
+        ),
+        uow.message,
+    )
+    assert follow and follow.payload["adjusted"] == 285
+    assert assistant.payload["adjusted"] == 270
+    uow.commit.assert_awaited_once()

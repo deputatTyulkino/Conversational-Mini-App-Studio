@@ -1,5 +1,7 @@
 from uuid import UUID
 
+from pydantic import Field
+
 from app.application.schemas.common import InputSchema, ReadSchema
 from app.domain.entities.data_explorer.table import Column
 from app.domain.entities.data_explorer.view import (
@@ -33,3 +35,19 @@ class DataExplorerProcessingResult(ReadSchema):
     dataset_id: UUID
     rows: int
     columns: int
+
+
+class DatasetScenario(DataExplorerViewRequest):
+    metric: str | None = None
+    group: str | None = None
+    discount: int = Field(default=0, ge=0, le=100)
+
+
+class DatasetResult(ReadSchema):
+    dataset_id: UUID
+    message_id: UUID
+    scenario: DatasetScenario
+    rows: int
+    total: int | float
+    adjusted: float
+    groups: dict[str, int | float]

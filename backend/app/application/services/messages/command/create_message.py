@@ -8,6 +8,7 @@ from app.application.schemas.tool_router.tool_router_schema import (
 )
 from app.application.services.messages.assistant_reply import build_assistant_reply
 from app.application.services.messages.base_message_services import BaseMessageService
+from app.application.services.messages.dataset_followup import dataset_followup
 from app.application.services.tool_router.e5 import E5ToolRouter
 from app.domain.entities.message import MessageRole
 from app.domain.exceptions.analysis import InvalidAppParamsError
@@ -54,17 +55,21 @@ class CreateMessageService(BaseMessageService):
             for attachment in attached:
                 attachment.attach_to_message(chat_id, message.id)
             message.replace_attachments(attached)
-            assistant_message, decision = build_assistant_reply(
-                chat,
-                self.tool_router,
-                RouterInput(
-                    chat_id=chat_id,
-                    project_id=chat.project_id,
-                    text=message_data.content,
-                    attachments=[at.to_value_object() for at in attached],
-                ),
-                self.logger,
-            )
+            assistant_message = await dataset_followup(chat, message, uow.message)
+            if assistant_message is not None:
+                decision = None
+            else:
+                assistant_message, decision = build_assistant_reply(
+                    chat,
+                    self.tool_router,
+                    RouterInput(
+                        chat_id=chat_id,
+                        project_id=chat.project_id,
+                        text=message_data.content,
+                        attachments=[at.to_value_object() for at in attached],
+                    ),
+                    self.logger,
+                )
             await uow.message.add(assistant_message)
             await uow.chat.update(chat)
             inspect_id = uuid.uuid4()
@@ -76,8 +81,10 @@ class CreateMessageService(BaseMessageService):
                 user_message_id=message.id,
                 assistant_message_id=assistant_message.id,
                 attachment_ids=[at.id for at in attached],
-                app_id=str(decision.app_id) if decision.app_id is not None else None,
-                route_confidence=decision.confidence,
+                app_id=str(decision.app_id)
+                if decision and decision.app_id is not None
+                else None,
+                route_confidence=decision.confidence if decision else None,
             )
             inspect_payload = None
             launcher = (
@@ -87,6 +94,7 @@ class CreateMessageService(BaseMessageService):
             )
             if (
                 launcher is not None
+                and decision is not None
                 and decision.status == "matched"
                 and decision.manifest_version is not None
                 and decision.app_id is not None
@@ -96,7 +104,7 @@ class CreateMessageService(BaseMessageService):
                 except InvalidAppParamsError as exc:
                     self.logger.warning(
                         f"Rejected application parameters: inspect_id={inspect_id}, "
-                        f"app_id={decision.app_id}, errors={len(exc.errors)}"
+                        f"app_id={decision.app_id if decision else None}, errors={len(exc.errors)}"
                     )
                 else:
                     inspect_payload = InspectPayload(
@@ -107,10 +115,10 @@ class CreateMessageService(BaseMessageService):
                     )
             await uow.commit()
         self.logger.info(
-            f"Created user message: chat_id={chat_id}, message_id={message.id}, attachment_count={len(attached)}, route_status={decision.status.value}, route_app_id={decision.app_id}",
+            f"Created user message: chat_id={chat_id}, message_id={message.id}, attachment_count={len(attached)}, route_status={decision.status.value if decision else 'dataset_followup'}, route_app_id={decision.app_id if decision else None}",
         )
         self.logger.info(
-            f"Created assistant message: chat_id={chat_id}, message_id={assistant_message.id}, inspect_id={inspect_payload.inspect_id if inspect_payload is not None else None}, app_id={decision.app_id}, instance_id={inspect_payload.instance_id if inspect_payload is not None else None}",
+            f"Created assistant message: chat_id={chat_id}, message_id={assistant_message.id}, inspect_id={inspect_payload.inspect_id if inspect_payload is not None else None}, app_id={decision.app_id if decision else None}, instance_id={inspect_payload.instance_id if inspect_payload is not None else None}",
         )
         if inspect_payload is not None and launcher is not None:
             await launcher.start(launch_context)

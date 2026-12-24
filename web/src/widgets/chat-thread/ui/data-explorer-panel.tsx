@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import type { DatasetRef } from "../../../entities/data-explorer";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { chatKeys } from "../../../entities/chat";
+import { upsertMessageInCache } from "../../../entities/message";
+import {
+  dataExplorerApi,
+  type DatasetScenario,
+  type DatasetRef,
+} from "../../../entities/data-explorer";
 import {
   DatasetControls,
   useDatasetView,
@@ -9,7 +16,6 @@ import {
   Alert,
   AlertDescription,
   Button,
-  SheetClose,
   LineChart,
   Sheet,
   SheetContent,
@@ -27,9 +33,21 @@ function PanelBody({ target }: { target: DatasetRef }) {
   const { data, source, settings, apply, error, isPending } =
     useDatasetView(target);
   const [tab, setTab] = useState("Таблица");
-  const [group, setGroup] = useState("");
-  const [metric, setMetric] = useState("");
-  const [discount, setDiscount] = useState(0);
+  const [group, setGroup] = useState(target.scenario?.group ?? "");
+  const [metric, setMetric] = useState(target.scenario?.metric ?? "");
+  const [discount, setDiscount] = useState(target.scenario?.discount ?? 0);
+  const client = useQueryClient();
+  const submit = useMutation({
+    mutationFn: (scenario: DatasetScenario) =>
+      dataExplorerApi.submitResult(target, scenario),
+    onSuccess: (exchange) => {
+      upsertMessageInCache(client, target.chatId, exchange.user_message);
+      upsertMessageInCache(client, target.chatId, exchange.assistant_message);
+      void client.invalidateQueries({ queryKey: chatKeys.all });
+      const store = useOpenedDatasetStore.getState();
+      if (store.ref === target) store.close();
+    },
+  });
   const problem = error ?? data?.error;
   if (!data?.view) {
     if (problem || (data && data.status !== "started"))
@@ -230,8 +248,45 @@ function PanelBody({ target }: { target: DatasetRef }) {
           )}
         </>
       )}
-      <footer className="-mx-4 -mb-4 mt-auto flex shrink-0 justify-end border-t bg-background p-3">
-        <SheetClose render={<Button size="sm" />}>Вернуться в чат</SheetClose>
+      <footer className="-mx-4 -mb-4 mt-auto flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-background p-3">
+        <p
+          className="min-w-0 flex-1 text-sm text-muted-foreground"
+          aria-label="Предпросмотр итога"
+        >
+          {[
+            `Строк в выборке: ${rows.length}`,
+            metric && `${metric}: ${fmt.format(total)}`,
+            metric &&
+              discount > 0 &&
+              `при скидке ${discount}% — ${fmt.format(total * factor)}`,
+            group && `${group}: групп ${groups.size}`,
+            ...(settings.filters ?? []).map(
+              (f) =>
+                `${f.column}: ${"values" in f ? f.values.join(", ") : f.minimum + "–" + f.maximum}`,
+            ),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        <Button
+          size="sm"
+          disabled={isPending || submit.isPending}
+          onClick={() =>
+            submit.mutate({
+              ...settings,
+              group: group || null,
+              metric: metric || null,
+              discount: metric ? discount : 0,
+            })
+          }
+        >
+          {submit.isPending ? "Отправляем…" : "Вернуть итог в чат"}
+        </Button>
+        {submit.isError && (
+          <p role="alert" className="w-full text-sm text-destructive">
+            Не удалось отправить итог. Попробуйте ещё раз.
+          </p>
+        )}
       </footer>
     </>
   );

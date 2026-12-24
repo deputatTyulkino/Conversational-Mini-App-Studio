@@ -12,6 +12,7 @@ from pydantic import (
 
 from app.application.schemas.common import InputSchema, ReadSchema
 from app.application.schemas.entities.attachment import AttachmentRead
+from app.application.schemas.entities.data_explorer import DatasetResult
 from app.application.schemas.entities.inspect import InspectPayload
 from app.application.schemas.entities.project_planner import PlanResultRead
 from app.application.schemas.tool_router.tool_router_schema import RoutePayload
@@ -44,6 +45,10 @@ class MessageRead(ReadSchema):
     attachments: list[AttachmentRead] = Field(default_factory=list)
     inspect_payload: InspectPayload | None = None
 
+    dataset_result: DatasetResult | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
     planner_result: PlanResultRead | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -62,8 +67,17 @@ def to_message_read(
     result = None
     if message.payload and message.payload.get("type") == "project_planner_result":
         result = PlanResultRead.model_validate(message.payload)
+    dataset = (
+        DatasetResult.model_validate(message.payload)
+        if message.payload and message.payload.get("type") == "dataset_result"
+        else None
+    )
     return MessageRead.model_validate(message).model_copy(
-        update={"inspect_payload": inspect_payload, "planner_result": result}
+        update={
+            "inspect_payload": inspect_payload,
+            "planner_result": result,
+            "dataset_result": dataset,
+        }
     )
 
 

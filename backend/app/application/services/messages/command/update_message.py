@@ -6,9 +6,12 @@ from app.application.schemas.entities.message import (
     MessageUpdate,
     SendMessageResponse,
 )
-from app.application.schemas.tool_router.tool_router_schema import RouterInput
+from app.application.schemas.tool_router.tool_router_schema import (
+    RouterInput,
+)
 from app.application.services.messages.assistant_reply import build_assistant_reply
 from app.application.services.messages.base_message_services import BaseMessageService
+from app.application.services.messages.dataset_followup import dataset_followup
 from app.application.services.tool_router.e5 import E5ToolRouter
 from app.domain.exceptions.analysis import InvalidAppParamsError
 from app.domain.exceptions.attachment import AttachmentNotAvailableError
@@ -71,17 +74,21 @@ class UpdateMessageService(BaseMessageService):
             by_id = {**current, **{at.id: at for at in attached}}
             final_attachments = [by_id[item] for item in requested]
             message.replace_attachments(final_attachments)
-            assistant_message, decision = build_assistant_reply(
-                chat,
-                self.tool_router,
-                RouterInput(
-                    chat_id=chat_id,
-                    project_id=chat.project_id,
-                    text=message.content,
-                    attachments=[at.to_value_object() for at in final_attachments],
-                ),
-                self.logger,
-            )
+            assistant_message = await dataset_followup(chat, message, uow.message)
+            if assistant_message is not None:
+                decision = None
+            else:
+                assistant_message, decision = build_assistant_reply(
+                    chat,
+                    self.tool_router,
+                    RouterInput(
+                        chat_id=chat_id,
+                        project_id=chat.project_id,
+                        text=message.content,
+                        attachments=[at.to_value_object() for at in final_attachments],
+                    ),
+                    self.logger,
+                )
             await uow.message.add(assistant_message)
             await uow.chat.update(chat)
             inspect_id = uuid.uuid4()
@@ -93,8 +100,10 @@ class UpdateMessageService(BaseMessageService):
                 user_message_id=message.id,
                 assistant_message_id=assistant_message.id,
                 attachment_ids=[at.id for at in final_attachments],
-                app_id=str(decision.app_id) if decision.app_id is not None else None,
-                route_confidence=decision.confidence,
+                app_id=str(decision.app_id)
+                if decision and decision.app_id is not None
+                else None,
+                route_confidence=decision.confidence if decision else None,
             )
             inspect_payload = None
             launcher = (
@@ -104,6 +113,7 @@ class UpdateMessageService(BaseMessageService):
             )
             if (
                 launcher is not None
+                and decision is not None
                 and decision.status == "matched"
                 and decision.manifest_version is not None
                 and decision.app_id is not None
@@ -113,7 +123,7 @@ class UpdateMessageService(BaseMessageService):
                 except InvalidAppParamsError as exc:
                     self.logger.warning(
                         f"Rejected application parameters: inspect_id={inspect_id}, "
-                        f"app_id={decision.app_id}, errors={len(exc.errors)}"
+                        f"app_id={decision.app_id if decision else None}, errors={len(exc.errors)}"
                     )
                 else:
                     inspect_payload = InspectPayload(
@@ -126,8 +136,8 @@ class UpdateMessageService(BaseMessageService):
         await self.file_storage.delete_many(removed_paths)
         self.logger.info(
             f"Updated user message: chat_id={chat_id}, message_id={message_id}, "
-            f"assistant_message_id={assistant_message.id}, app_id={decision.app_id}, "
-            f"inspect_id={inspect_id if launcher else None}, route_status={decision.status.value}, "
+            f"assistant_message_id={assistant_message.id}, app_id={decision.app_id if decision else None}, "
+            f"inspect_id={inspect_id if launcher else None}, route_status={decision.status.value if decision else 'dataset_followup'}, "
             f"attached={len(attached)}, removed={len(removed_paths)}"
         )
         if inspect_payload is not None and launcher is not None:

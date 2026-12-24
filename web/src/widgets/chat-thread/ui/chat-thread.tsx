@@ -14,7 +14,10 @@ import {
 import { chatScope } from "../../../features/attach-files";
 import { MessageAttachments } from "../../../features/download-attachment";
 import { useEditMessage } from "../../../features/edit-message";
-import { DataExplorerMessageCard } from "../../../features/open-data-explorer";
+import {
+  DataExplorerMessageCard,
+  useOpenedDatasetStore,
+} from "../../../features/open-data-explorer";
 import { useOpenedBoardStore } from "../../../features/open-research-board";
 import {
   MessageComposer,
@@ -176,7 +179,25 @@ export function ChatThread({ chatId }: ChatThreadProps) {
                 />
               )}
               renderExtras={(item) =>
-                hasResearchBoard(item) ? (
+                item.dataset_result ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const result = item.dataset_result!;
+                      useOpenedDatasetStore
+                        .getState()
+                        .open({
+                          chatId: item.chat_id,
+                          messageId: result.message_id,
+                          datasetId: result.dataset_id,
+                          scenario: result.scenario,
+                        });
+                    }}
+                  >
+                    Продолжить анализ
+                  </Button>
+                ) : hasResearchBoard(item) ? (
                   <ResearchBoardMessageCard message={item} onOpen={openBoard} />
                 ) : item.payload?.decision.app_id === "data_explorer" ? (
                   <DataExplorerMessageCard message={item} />

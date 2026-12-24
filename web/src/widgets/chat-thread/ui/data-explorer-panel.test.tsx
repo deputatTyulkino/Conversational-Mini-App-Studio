@@ -172,6 +172,34 @@ it("opens from the chat, previews the chart and filters, and restores the confir
   expect(within(region).getByText("—")).toBeDefined();
   expect(table().getByText("Юг")).toBeDefined();
   expect(update.mock.lastCall?.[1].filters).toEqual([]);
+  const savedMessage = {
+    id: "saved",
+    chat_id: "chat",
+    created_at: new Date().toISOString(),
+    content: "Итог Data Explorer",
+    attachments: [],
+    payload: null,
+  };
+  const submit = vi
+    .spyOn(dataExplorerApi, "submitResult")
+    .mockResolvedValue({
+      user_message: { ...savedMessage, id: "return", role: "user" },
+      assistant_message: { ...savedMessage, role: "assistant" },
+    });
+  await user.selectOptions(panel.getByLabelText("Показатель"), "Сумма");
+  expect(panel.getByLabelText("Предпросмотр итога").textContent).toContain(
+    "Сумма: 3",
+  );
+  await user.click(panel.getByRole("button", { name: "Вернуть итог в чат" }));
+  expect(submit).toHaveBeenCalledOnce();
+  expect(submit.mock.lastCall?.[1]).toMatchObject({
+    metric: "Сумма",
+    discount: 10,
+    filters: [],
+  });
+  await vi.waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "Data Explorer" })).toBeNull(),
+  );
 });
 
 it("opens a newly routed dataset on chat mount while its CSV is still processing", async () => {

@@ -5,6 +5,8 @@ export type {
   DatasetColumn,
   DatasetFilter,
   DatasetRead,
+  DatasetResult,
+  DatasetScenario,
   DatasetRef,
   DatasetViewRequest,
 } from "./model/types";

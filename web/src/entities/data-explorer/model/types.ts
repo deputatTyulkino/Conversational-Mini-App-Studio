@@ -2,6 +2,7 @@ export interface DatasetRef {
   chatId: string;
   messageId: string;
   datasetId: string;
+  scenario?: DatasetScenario;
 }
 
 export type Cell = string | number | null;
@@ -30,4 +31,19 @@ export interface DatasetRead {
   text_options: Record<string, string[]> | null;
   number_bounds: Record<string, [number, number] | null> | null;
   error: string | null;
+}
+
+export interface DatasetScenario extends DatasetViewRequest {
+  metric: string | null;
+  group: string | null;
+  discount: number;
+}
+export interface DatasetResult {
+  message_id: string;
+  dataset_id: string;
+  scenario: DatasetScenario;
+  rows: number;
+  total: number;
+  adjusted: number;
+  groups: Record<string, number>;
 }

@@ -67,6 +67,7 @@ export function useDatasetView(ref: DatasetRef) {
   const selection = state.pending ?? state.confirmed;
   return {
     data: selection?.data ?? base.data,
+    source: base.data,
     settings: selection?.settings ?? {},
     isPending: !!state.pending,
     error: state.error ?? (base.isError ? getErrorMessage(base.error) : null),

@@ -1,3 +1,4 @@
+import { openPlanFromMessage } from "../../../entities/project-planner";
 import { openDatasetFromMessage } from "../../../entities/data-explorer";
 import { noop, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
@@ -54,6 +55,7 @@ export function useStartChat(projectId: string | null) {
       applyExchangeToCache(queryClient, chatId, result);
       openBoardFromMessage(queryClient, result.assistant_message);
       openDatasetFromMessage(result.assistant_message);
+      openPlanFromMessage(result.assistant_message);
       void invalidateLists();
       if (draft?.clientMessageId === variables.clientMessageId) clear();
     },

@@ -1,7 +1,11 @@
 import type { Message } from "../../../entities/message";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, Lock } from "lucide-react";
-import { planQuery, type PlanRef } from "../../../entities/project-planner";
+import {
+  planRefFromMessage,
+  planQuery,
+  type PlanRef,
+} from "../../../entities/project-planner";
 import {
   Badge,
   Button,
@@ -16,22 +20,8 @@ export function PlannerCard({
   message: Message;
   onOpen: (ref: PlanRef) => void;
 }) {
-  const inspect = message.inspect_payload;
-  if (
-    message.payload?.decision.status !== "matched" ||
-    inspect?.app_id !== "project_planner"
-  )
-    return null;
-  return (
-    <PlanCardBody
-      target={{
-        chatId: message.chat_id,
-        messageId: message.id,
-        planId: inspect.instance_id,
-      }}
-      onOpen={onOpen}
-    />
-  );
+  const target = planRefFromMessage(message);
+  return target ? <PlanCardBody target={target} onOpen={onOpen} /> : null;
 }
 
 function PlanCardBody({

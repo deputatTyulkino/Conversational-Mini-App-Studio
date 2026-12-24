@@ -1,7 +1,7 @@
 import { PlannerCard } from "../../../features/manage-planner";
-import type { PlanRef } from "../../../entities/project-planner";
+import { useOpenedPlanStore } from "../../../entities/project-planner";
 import { PlannerPanel } from "./planner/planner-panel";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   MessageItem,
   TypingIndicator,
@@ -47,7 +47,25 @@ export function ChatThread({ chatId }: ChatThreadProps) {
     reset: resetEdit,
     isPending: editing,
   } = useEditMessage(chatId);
-  const [planner, setPlanner] = useState<PlanRef | null>(null);
+  const planner = useOpenedPlanStore((state) =>
+    state.ref?.chatId === chatId ? state.ref : null,
+  );
+  const openPlanner = useOpenedPlanStore((state) => state.open);
+  const closePlanner = useOpenedPlanStore((state) => state.close);
+  const mountedChat = useRef<string | null>(null);
+  useEffect(() => {
+    mountedChat.current = chatId;
+    return () => {
+      mountedChat.current = null;
+      queueMicrotask(() => {
+        if (
+          mountedChat.current !== chatId &&
+          useOpenedPlanStore.getState().ref?.chatId === chatId
+        )
+          closePlanner();
+      });
+    };
+  }, [chatId, closePlanner]);
   const openBoard = useOpenedBoardStore((state) => state.open);
   const scrollRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
@@ -163,7 +181,7 @@ export function ChatThread({ chatId }: ChatThreadProps) {
                 ) : item.payload?.decision.app_id === "data_explorer" ? (
                   <DataExplorerMessageCard message={item} />
                 ) : item.payload?.decision.app_id === "project_planner" ? (
-                  <PlannerCard message={item} onOpen={setPlanner} />
+                  <PlannerCard message={item} onOpen={openPlanner} />
                 ) : null
               }
             />
@@ -185,7 +203,7 @@ export function ChatThread({ chatId }: ChatThreadProps) {
         />
       </div>
       <DataExplorerPanel chatId={chatId} />
-      <PlannerPanel target={planner} onClose={() => setPlanner(null)} />
+      <PlannerPanel target={planner} onClose={closePlanner} />
     </div>
   );
 }

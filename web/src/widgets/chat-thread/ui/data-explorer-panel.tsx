@@ -24,7 +24,8 @@ const selectClass =
   "mt-1 block max-w-full rounded-lg border bg-background px-2 py-1";
 
 function PanelBody({ target }: { target: DatasetRef }) {
-  const { data, settings, apply, error, isPending } = useDatasetView(target);
+  const { data, source, settings, apply, error, isPending } =
+    useDatasetView(target);
   const [tab, setTab] = useState("Таблица");
   const [group, setGroup] = useState("");
   const [metric, setMetric] = useState("");
@@ -191,7 +192,7 @@ function PanelBody({ target }: { target: DatasetRef }) {
                 Фильтры и оси графика
               </summary>
               <DatasetControls
-                data={data}
+                data={source ?? data}
                 settings={settings}
                 onChange={apply}
               />

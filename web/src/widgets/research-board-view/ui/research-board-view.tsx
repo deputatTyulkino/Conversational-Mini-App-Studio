@@ -39,7 +39,6 @@ export function ResearchBoardView({ boardRef }: { boardRef: BoardRef }) {
   const submit = useSubmitBoardResult(boardRef, { onSuccess: close });
   const { message, announce } = useLiveAnnouncer();
   const [claimToDelete, setClaimToDelete] = useState<Claim | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
   const focusTarget = useRef<{ id: string | null } | null>(null);
 
@@ -57,7 +56,6 @@ export function ResearchBoardView({ boardRef }: { boardRef: BoardRef }) {
   ).length;
 
   const requestDelete = (claim: Claim) => {
-    setDialogOpen(false);
     setClaimToDelete(claim);
   };
 
@@ -74,6 +72,7 @@ export function ResearchBoardView({ boardRef }: { boardRef: BoardRef }) {
       id: neighbor ? `claim-${neighbor.claim.id}` : null,
     };
     announce("Утверждение удалено");
+    setClaimToDelete(null);
     void actions.deleteClaim(claimToDelete.id);
   };
 
@@ -136,8 +135,13 @@ export function ResearchBoardView({ boardRef }: { boardRef: BoardRef }) {
         />
       )}
 
-      <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <AlertDialogContent finalFocus={resolveFinalFocus}>
+      <AlertDialog
+        open={claimToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setClaimToDelete(null);
+        }}
+      >
+        <AlertDialogContent forceBackdrop finalFocus={resolveFinalFocus}>
           <AlertDialogHeader>
             <AlertDialogTitle>Удалить утверждение?</AlertDialogTitle>
             <AlertDialogDescription>

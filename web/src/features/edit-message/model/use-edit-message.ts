@@ -1,3 +1,4 @@
+import { openPlanFromMessage } from "../../../entities/project-planner";
 import { openDatasetFromMessage } from "../../../entities/data-explorer";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -41,6 +42,7 @@ export function useEditMessage(chatId: string) {
       applyExchangeToCache(queryClient, chatId, result);
       openBoardFromMessage(queryClient, result.assistant_message);
       openDatasetFromMessage(result.assistant_message);
+      openPlanFromMessage(result.assistant_message);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: listKey }),
   });

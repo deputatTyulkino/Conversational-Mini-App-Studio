@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -146,14 +147,31 @@ it("opens from the chat, previews the chart and filters, and restores the confir
   });
   await panel.findByText("Сумма по Регион", { selector: "figcaption" });
   await panel.findByText("Строк: 2");
-  fireEvent.change(panel.getByRole("listbox", { name: "Регион" }), {
-    target: { value: "Урал" },
-  });
+  const region = panel.getByRole("combobox", { name: "Регион" });
+  expect(within(region).getByText("—")).toBeDefined();
+  const user = userEvent.setup();
+  await user.click(region);
+  await user.click(await screen.findByRole("option", { name: "Урал" }));
+  await user.keyboard("{Escape}");
   expect(table().queryByText("Юг")).toBeNull();
   await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(2));
   await act(async () => rejectFilter(new Error("failed")));
   expect(await panel.findByRole("alert")).toBeDefined();
   expect(table().getByText("Юг")).toBeDefined();
+  update.mockImplementation(async (_ref, settings) => ({
+    ...data,
+    view: {
+      ...data.view!,
+      rows: settings.filters?.length ? [["Урал", 0]] : data.view!.rows,
+    },
+  }));
+  await user.click(region);
+  await user.click(await screen.findByRole("option", { name: "Урал" }));
+  await user.click(await screen.findByRole("option", { name: "—" }));
+  await user.keyboard("{Escape}");
+  expect(within(region).getByText("—")).toBeDefined();
+  expect(table().getByText("Юг")).toBeDefined();
+  expect(update.mock.lastCall?.[1].filters).toEqual([]);
 });
 
 it("opens a newly routed dataset on chat mount while its CSV is still processing", async () => {
@@ -183,4 +201,41 @@ it("opens a newly routed dataset on chat mount while its CSV is still processing
   expect(
     await screen.findByRole("dialog", { name: "Data Explorer" }),
   ).toBeDefined();
+});
+
+it("opens a newly routed project plan on chat mount without clicking a card", async () => {
+  const { openPlanFromMessage, planQuery } =
+    await import("../../../entities/project-planner");
+  const target = { chatId: "chat", messageId: "assistant", planId: "plan" };
+  const client = new QueryClient();
+  client.setQueryData(planQuery(target).queryKey, {
+    id: "plan",
+    is_frozen: false,
+    tasks: [],
+    conflict_count: 0,
+    summary: {
+      project_interval: null,
+      latest_task_end: null,
+      remaining_days: null,
+      conflicts: [],
+    },
+  });
+  openPlanFromMessage({
+    id: target.messageId,
+    chat_id: target.chatId,
+    role: "assistant",
+    payload: { decision: { status: "matched", app_id: "project_planner" } },
+    inspect_payload: { app_id: "project_planner", instance_id: target.planId },
+  });
+  render(
+    <StrictMode>
+      <QueryClientProvider client={client}>
+        <ChatThread chatId="chat" />
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+  expect(
+    await screen.findByRole("dialog", { name: "Project Planner" }),
+  ).toBeDefined();
+  expect(screen.getByRole("button", { name: "Установить даты" })).toBeDefined();
 });

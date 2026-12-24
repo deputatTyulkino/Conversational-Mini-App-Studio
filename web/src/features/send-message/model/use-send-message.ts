@@ -1,3 +1,4 @@
+import { openPlanFromMessage } from "../../../entities/project-planner";
 import { openDatasetFromMessage } from "../../../entities/data-explorer";
 import { noop, useMutation, useQueryClient } from "@tanstack/react-query";
 import { attachmentApi, type Attachment } from "../../../entities/attachment";
@@ -47,6 +48,7 @@ export function useSendMessage(chatId: string) {
       applyExchangeToCache(queryClient, chatId, result);
       openBoardFromMessage(queryClient, result.assistant_message);
       openDatasetFromMessage(result.assistant_message);
+      openPlanFromMessage(result.assistant_message);
       remove(chatId, clientMessageId);
       void queryClient.invalidateQueries({ queryKey: chatKeys.all });
     },
